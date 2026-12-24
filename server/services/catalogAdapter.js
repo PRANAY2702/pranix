@@ -76,23 +76,37 @@ function createCatalogAdapter(options) {
   async function fetchTmdbJson(endpointPath) {
     const key = tmdbOpts.apiKey;
     if (!key) {
-      throw new Error('TMDB_API_KEY is missing in .env');
+      throw new Error('TMDB_API_KEY is missing in environment variables');
     }
     const isBearer = key.indexOf('eyJ') === 0 || key.length > 64;
     const sep = endpointPath.indexOf('?') === -1 ? '?' : '&';
-    const url = tmdbOpts.baseUrl + endpointPath + (isBearer ? '' : sep + 'api_key=' + encodeURIComponent(key));
     const headers = { Accept: 'application/json' };
     if (isBearer) {
       headers.Authorization = 'Bearer ' + key;
     }
-    const response = await fetch(url, {
-      headers: headers,
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) {
-      throw new Error('TMDB API error: ' + response.status + ' ' + response.statusText);
+
+    const hosts = [tmdbOpts.baseUrl];
+    if (tmdbOpts.baseUrl !== 'https://api.themoviedb.org/3') {
+      hosts.push('https://api.themoviedb.org/3');
     }
-    return response.json();
+
+    let lastErr = null;
+    for (let i = 0; i < hosts.length; i++) {
+      const url = hosts[i] + endpointPath + (isBearer ? '' : sep + 'api_key=' + encodeURIComponent(key));
+      try {
+        const response = await fetch(url, {
+          headers: headers,
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) {
+          throw new Error('TMDB API error: ' + response.status + ' ' + response.statusText);
+        }
+        return response.json();
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
   }
 
   async function getTmdbGenreMap() {

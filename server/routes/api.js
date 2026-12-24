@@ -76,6 +76,7 @@ function createApiRouter(deps) {
         rows: homeData.rows
       });
     } catch (err) {
+      console.error('/api/home error:', err.message);
       res.status(502).json({ error: 'Failed to load catalog: ' + err.message });
     }
   });

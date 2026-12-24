@@ -2,13 +2,107 @@
 
 const fs = require('fs');
 const path = require('path');
-const { DatabaseSync } = require('node:sqlite');
+
+let DatabaseSync = null;
+try {
+  DatabaseSync = require('node:sqlite').DatabaseSync;
+} catch (_err) {
+  DatabaseSync = null;
+}
+
+/**
+ * JSON-file fallback store when node:sqlite is unavailable (e.g. Node 18/20 hosts).
+ */
+function createJsonFallbackDatabase(dbPath) {
+  const jsonPath = dbPath === ':memory:' ? null : dbPath.replace(/\.db$/i, '.json');
+  let state = {
+    profiles: [{ id: 1, name: 'Default', avatar_color: '#e50914', created_at: Date.now() }],
+    timelines: [],
+    events: []
+  };
+
+  if (jsonPath) {
+    const dir = path.dirname(jsonPath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(jsonPath)) {
+      try {
+        state = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      } catch (_e) {}
+    }
+  }
+
+  function persist() {
+    if (jsonPath) {
+      fs.writeFileSync(jsonPath, JSON.stringify(state));
+    }
+  }
+
+  return {
+    getProfiles: function () { return state.profiles.slice(); },
+    getProfileById: function (id) { return state.profiles.find(function (p) { return p.id === id; }); },
+    createProfile: function (name, avatarColor) {
+      const cleanName = String(name || '').trim().slice(0, 32);
+      if (!cleanName) throw new Error('Profile name is required');
+      const p = { id: state.profiles.length + 1, name: cleanName, avatar_color: avatarColor || '#2b6cb0', created_at: Date.now() };
+      state.profiles.push(p);
+      persist();
+      return p;
+    },
+    getTimeline: function (profileId, movieId) {
+      return state.timelines.find(function (t) { return t.profile_id === profileId && t.movie_id === String(movieId); });
+    },
+    getAllTimelines: function (profileId) {
+      return state.timelines.filter(function (t) { return t.profile_id === profileId; })
+        .sort(function (a, b) { return b.updated_at - a.updated_at; });
+    },
+    getContinueWatching: function (profileId, limit) {
+      return state.timelines
+        .filter(function (t) { return t.profile_id === profileId && t.completed === 0 && t.position_seconds >= 5; })
+        .sort(function (a, b) { return b.updated_at - a.updated_at; })
+        .slice(0, limit || 20);
+    },
+    upsertTimeline: function (profileId, movieId, currentTime, duration, forceCompleted) {
+      const safeTime = Math.max(0, Number(currentTime) || 0);
+      const safeDuration = Math.max(0, Number(duration) || 0);
+      const ratio = safeDuration > 0 ? safeTime / safeDuration : 0;
+      const completed = (forceCompleted || ratio >= 0.90) ? 1 : 0;
+      const now = Date.now();
+      let existing = state.timelines.find(function (t) { return t.profile_id === profileId && t.movie_id === String(movieId); });
+      if (existing) {
+        existing.position_seconds = safeTime;
+        if (safeDuration > 0) existing.duration = safeDuration;
+        existing.completed = completed;
+        existing.updated_at = now;
+      } else {
+        existing = { profile_id: profileId, movie_id: String(movieId), position_seconds: safeTime, duration: safeDuration, completed: completed, updated_at: now };
+        state.timelines.push(existing);
+      }
+      persist();
+      return existing;
+    },
+    logWatchEvent: function (profileId, movieId, eventType, position, hourOfDay) {
+      const now = Date.now();
+      const hour = typeof hourOfDay === 'number' ? hourOfDay : new Date(now).getHours();
+      state.events.unshift({ id: state.events.length + 1, profile_id: profileId, movie_id: String(movieId), event_type: String(eventType || 'progress'), position: Math.max(0, Number(position) || 0), hour_of_day: hour, created_at: now });
+      if (state.events.length > 500) state.events.length = 500;
+      persist();
+    },
+    getWatchEvents: function (profileId, limit) {
+      return state.events.filter(function (e) { return e.profile_id === profileId; }).slice(0, limit || 200);
+    },
+    close: function () {}
+  };
+}
 
 /**
  * Creates and initializes the SQLite database for profiles, watch timelines,
  * and behavioral watch events.
  */
 function createDatabase(dbPath) {
+  if (!DatabaseSync) {
+    console.warn('node:sqlite not available on this Node version; using JSON file store.');
+    return createJsonFallbackDatabase(dbPath);
+  }
   if (dbPath !== ':memory:') {
     const dir = path.dirname(dbPath);
     if (!fs.existsSync(dir)) {
