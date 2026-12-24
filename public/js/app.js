@@ -511,6 +511,31 @@
   }
 
   function init() {
+    if (document.addEventListener) {
+      document.addEventListener('contextmenu', function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        return false;
+      }, false);
+
+      document.addEventListener('keydown', function (evt) {
+        var e = evt || window.event;
+        var key = e.keyCode || e.which;
+        var ctrlOrMeta = Boolean(e.ctrlKey || e.metaKey);
+
+        if (
+          key === 123 ||
+          (ctrlOrMeta && e.shiftKey && (key === 73 || key === 74 || key === 67)) ||
+          (e.metaKey && e.altKey && (key === 73 || key === 74 || key === 67 || key === 85)) ||
+          (ctrlOrMeta && (key === 85 || key === 83))
+        ) {
+          if (e.preventDefault) e.preventDefault();
+          return false;
+        }
+      }, false);
+    } else {
+      document.oncontextmenu = function () { return false; };
+    }
+
     global.AppPlayer.init();
 
     global.AppNav.init({

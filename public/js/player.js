@@ -158,6 +158,60 @@
     videoEl.src = streamUrl;
   }
 
+  function startWithStream(movie, startFromZero, streamUrl, streamType) {
+    var resumeAt = 0;
+    if (!startFromZero && movie.timeline && !movie.timeline.completed && movie.timeline.currentTime > 5) {
+      resumeAt = movie.timeline.currentTime;
+    }
+
+    isEmbedMode = streamType === 'embed' ||
+      (streamUrl && streamUrl.indexOf('bingeapi.') !== -1);
+
+    if (isEmbedMode && embedEl) {
+      embedElapsedSeconds = resumeAt;
+      embedDurationSeconds = movie.duration || 0;
+      global.AppUtil.addClass(videoEl, 'is-hidden');
+      global.AppUtil.addClass(bottomBarEl, 'is-hidden');
+      global.AppUtil.removeClass(embedEl, 'is-hidden');
+
+      embedEl.src = streamUrl;
+      if (resumeAt > 5) {
+        showToast('Saved timeline: ' + global.AppUtil.formatTime(resumeAt));
+      }
+      syncTimeline('play');
+
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(function () {
+        embedElapsedSeconds += 10;
+        syncTimeline('progress');
+      }, 10000);
+
+      var backBtn = document.getElementById('player-back-btn');
+      if (backBtn) global.AppNav.setFocus(backBtn);
+      wakeOsd();
+      return;
+    }
+
+    global.AppUtil.addClass(embedEl, 'is-hidden');
+    global.AppUtil.removeClass(videoEl, 'is-hidden');
+    global.AppUtil.removeClass(bottomBarEl, 'is-hidden');
+
+    attachStream(streamUrl, streamType, resumeAt);
+    syncTimeline('play');
+
+    if (syncTimer) clearInterval(syncTimer);
+    syncTimer = setInterval(function () {
+      if (videoEl && !videoEl.paused && !videoEl.ended) {
+        syncTimeline('progress');
+      }
+    }, 10000);
+
+    if (playPauseBtn) {
+      global.AppNav.setFocus(playPauseBtn);
+    }
+    wakeOsd();
+  }
+
   function open(movie, profileId, startFromZero, onClose) {
     activeMovie = movie;
     activeProfileId = profileId || 1;
@@ -171,57 +225,19 @@
 
     global.AppUtil.removeClass(overlayEl, 'is-hidden');
 
-    var resumeAt = 0;
-    if (!startFromZero && movie.timeline && !movie.timeline.completed && movie.timeline.currentTime > 5) {
-      resumeAt = movie.timeline.currentTime;
-    }
-
-    isEmbedMode = movie.streamType === 'embed' ||
-      (movie.streamUrl && movie.streamUrl.indexOf('bingeapi.') !== -1);
-
-    if (isEmbedMode && embedEl) {
-      embedElapsedSeconds = resumeAt;
-      embedDurationSeconds = movie.duration || 0;
-      global.AppUtil.addClass(videoEl, 'is-hidden');
-      global.AppUtil.addClass(bottomBarEl, 'is-hidden');
-      global.AppUtil.removeClass(embedEl, 'is-hidden');
-
-      embedEl.src = movie.streamUrl;
-      if (resumeAt > 5) {
-        showToast('Saved timeline: ' + global.AppUtil.formatTime(resumeAt));
-      }
-      syncTimeline('play', false);
-
-      if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(function () {
-        embedElapsedSeconds += 10;
-        syncTimeline('progress', false);
-      }, 10000);
-
-      var backBtn = document.getElementById('player-back-btn');
-      if (backBtn) global.AppNav.setFocus(backBtn);
-      wakeOsd();
+    if (movie.streamUrl) {
+      startWithStream(movie, startFromZero, movie.streamUrl, movie.streamType);
       return;
     }
 
-    global.AppUtil.addClass(embedEl, 'is-hidden');
-    global.AppUtil.removeClass(videoEl, 'is-hidden');
-    global.AppUtil.removeClass(bottomBarEl, 'is-hidden');
-
-    attachStream(movie.streamUrl, movie.streamType, resumeAt);
-    syncTimeline('play', false);
-
-    if (syncTimer) clearInterval(syncTimer);
-    syncTimer = setInterval(function () {
-      if (videoEl && !videoEl.paused && !videoEl.ended) {
-        syncTimeline('progress', false);
+    global.AppHttp.request('GET', '/api/play/' + encodeURIComponent(movie.id), null, function (err, data) {
+      if (!activeMovie || activeMovie.id !== movie.id) return;
+      if (err || !data || !data.streamUrl) {
+        showToast('Unable to load stream');
+        return;
       }
-    }, 10000);
-
-    if (playPauseBtn) {
-      global.AppNav.setFocus(playPauseBtn);
-    }
-    wakeOsd();
+      startWithStream(movie, startFromZero, data.streamUrl, data.streamType || movie.streamType);
+    });
   }
 
   function close() {

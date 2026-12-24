@@ -5,9 +5,9 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pranix Stream</title>
-  <link rel="stylesheet" href="/css/styles.css?v=9">
+  <link rel="stylesheet" href="/css/styles.css?v=12">
 </head>
-<body>
+<body oncontextmenu="return false;">
   <!-- Top Navigation Bar -->
   <div id="topbar" class="topbar">
     <div class="topbar-left">
@@ -77,7 +77,7 @@
 
   <!-- Fullscreen Video Player Overlay -->
   <div id="player-overlay" class="player-overlay is-hidden">
-    <video id="video-element" class="video-element" playsinline webkit-playsinline></video>
+    <video id="video-element" class="video-element" playsinline webkit-playsinline oncontextmenu="return false;"></video>
     <iframe id="embed-element" class="embed-element is-hidden" frameborder="0" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
 
     <div id="player-toast" class="player-toast is-hidden"></div>
@@ -102,10 +102,10 @@
   </div>
 
   <!-- Strict ES5 Scripts -->
-  <script src="/js/polyfills.js?v=9"></script>
-  <script src="/js/nav.js?v=9"></script>
-  <script src="/js/player.js?v=9"></script>
-  <script src="/js/app.js?v=9"></script>
+  <script src="/js/polyfills.js?v=12"></script>
+  <script src="/js/nav.js?v=12"></script>
+  <script src="/js/player.js?v=12"></script>
+  <script src="/js/app.js?v=12"></script>
 </body>
 </html>
 

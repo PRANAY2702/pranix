@@ -20,6 +20,13 @@ function parseBodySafely(req) {
   return {};
 }
 
+function stripStreamFields(movie) {
+  if (!movie) return null;
+  const copy = Object.assign({}, movie);
+  delete copy.streamUrl;
+  return copy;
+}
+
 function createApiRouter(deps) {
   const router = express.Router();
   const db = deps.db;
@@ -72,8 +79,14 @@ function createApiRouter(deps) {
 
       res.json({
         profile: profile,
-        hero: homeData.hero,
-        rows: homeData.rows
+        hero: stripStreamFields(homeData.hero),
+        rows: homeData.rows.map(function (r) {
+          return {
+            id: r.id,
+            title: r.title,
+            items: (r.items || []).map(stripStreamFields)
+          };
+        })
       });
     } catch (err) {
       console.error('/api/home error:', err.message);
@@ -94,7 +107,7 @@ function createApiRouter(deps) {
       const similar = getSimilarMovies(movie, allMovies, 6);
 
       res.json({
-        movie: Object.assign({}, movie, {
+        movie: stripStreamFields(Object.assign({}, movie, {
           timeline: tl
             ? {
                 currentTime: tl.position_seconds,
@@ -103,8 +116,8 @@ function createApiRouter(deps) {
                 updatedAt: tl.updated_at
               }
             : null
-        }),
-        similar: similar
+        })),
+        similar: similar.map(stripStreamFields)
       });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -129,7 +142,7 @@ function createApiRouter(deps) {
 
       const results = matches.map(function (m) {
         const tl = tlMap[m.id];
-        return Object.assign({}, m, {
+        return stripStreamFields(Object.assign({}, m, {
           timeline: tl
             ? {
                 currentTime: tl.position_seconds,
@@ -138,10 +151,26 @@ function createApiRouter(deps) {
                 updatedAt: tl.updated_at
               }
             : null
-        });
+        }));
       });
 
       res.json({ query: query, results: results });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // On-demand stream URL resolution (keeps streamUrl out of catalog/search responses)
+  router.get('/play/:id', async function (req, res) {
+    try {
+      const movie = await catalog.getMovieById(req.params.id);
+      if (!movie || !movie.streamUrl) {
+        return res.status(404).json({ error: 'Stream not found' });
+      }
+      res.json({
+        streamUrl: movie.streamUrl,
+        streamType: movie.streamType
+      });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }

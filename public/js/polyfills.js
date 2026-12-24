@@ -184,7 +184,6 @@
       genres: movie.genres || [],
       posterUrl: movie.posterUrl || '/assets/posters/default.svg',
       backdropUrl: movie.backdropUrl || movie.posterUrl || '/assets/posters/default.svg',
-      streamUrl: movie.streamUrl || '',
       streamType: movie.streamType || 'embed',
       type: movie.type || 'movie',
       rating: movie.rating || 0
