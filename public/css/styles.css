@@ -250,9 +250,52 @@ select:focus,
   background-color: rgba(109, 109, 110, 0.48);
 }
 
-/* Search Status */
+/* Search History Bar & Status */
+.search-history-bar {
+  padding: 82px 44px 0 44px;
+}
+
+.search-history-label {
+  display: inline-block;
+  font-size: 13px;
+  color: #a3a3a3;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+.history-chip {
+  display: inline-block;
+  background-color: #262626;
+  color: #ffffff;
+  border: 1px solid #444444;
+  padding: 5px 12px;
+  margin: 4px 8px 4px 0;
+  font-size: 13px;
+  border-radius: 16px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.history-chip:hover,
+.history-chip.is-focused {
+  background-color: #e50914;
+  border-color: #ffffff;
+}
+
+.history-clear-btn {
+  display: inline-block;
+  background-color: transparent;
+  color: #999999;
+  border: none;
+  padding: 5px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  vertical-align: middle;
+}
+
 .search-status {
-  padding: 92px 44px 0 44px;
+  padding: 18px 44px 0 44px;
   font-size: 18px;
   color: #cccccc;
 }
@@ -285,7 +328,10 @@ select:focus,
 
 .row-track {
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   scrollbar-width: none;
   -ms-overflow-style: none;
   padding: 14px 4px 22px 4px;
@@ -548,7 +594,12 @@ select:focus,
 
 .modal-similar-list {
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   padding: 14px 4px 18px 4px;
 }
 
@@ -687,4 +738,143 @@ select:focus,
   font-size: 15px;
   color: #e5e5e5;
   vertical-align: middle;
+}
+
+/* Mobile & Tablet Responsive Layout */
+@media (max-width: 768px) {
+  .topbar {
+    height: auto;
+    padding: 10px 16px;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    float: none;
+    display: block;
+    width: 100%;
+  }
+
+  .topbar-right {
+    margin-top: 8px;
+  }
+
+  .brand {
+    font-size: 20px;
+    margin-right: 12px;
+  }
+
+  .nav-btn {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .search-input,
+  .search-input:focus {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .hero-banner {
+    min-height: 360px;
+    padding: 124px 16px 44px 16px;
+  }
+
+  .hero-title {
+    font-size: 28px;
+  }
+
+  .hero-desc {
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 9px 16px;
+    font-size: 14px;
+  }
+
+  .search-status {
+    padding: 122px 16px 0 16px;
+    font-size: 16px;
+  }
+
+  .rows-container {
+    margin-top: -16px;
+  }
+
+  .movie-row {
+    padding: 0 16px;
+    margin-bottom: 18px;
+  }
+
+  .row-title {
+    font-size: 17px;
+  }
+
+  .movie-card {
+    width: 148px;
+    margin-right: 8px;
+  }
+
+  .card-poster-wrap,
+  .card-poster {
+    height: 88px;
+  }
+
+  .movie-card.is-focused,
+  .movie-card:hover {
+    -webkit-transform: none;
+    transform: none;
+  }
+
+  .row-arrow {
+    width: 34px;
+    font-size: 24px;
+    opacity: 0.85;
+  }
+
+  .modal-box {
+    width: 94%;
+    margin: 20px auto;
+    padding: 18px;
+  }
+
+  .modal-poster {
+    float: none;
+    width: 100%;
+    height: 180px;
+    margin-right: 0;
+  }
+
+  .modal-title {
+    font-size: 22px;
+  }
+
+  .player-top-bar,
+  .player-bottom-bar {
+    padding: 12px 16px;
+  }
+
+  .player-title {
+    font-size: 16px;
+    margin-left: 10px;
+  }
+
+  .btn-control {
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-right: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .movie-card {
+    width: 132px;
+  }
+
+  .card-poster-wrap,
+  .card-poster {
+    height: 78px;
+  }
 }

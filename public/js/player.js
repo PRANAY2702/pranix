@@ -87,6 +87,10 @@
     }
     lastSyncedTime = current;
 
+    if (global.AppDeviceCache) {
+      global.AppDeviceCache.saveTimeline(activeMovie, current, duration, eventType === 'complete');
+    }
+
     var payload = {
       profileId: activeProfileId,
       movieId: activeMovie.id,

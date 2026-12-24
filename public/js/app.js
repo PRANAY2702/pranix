@@ -195,6 +195,37 @@
     trackEl._updateArrows = updateArrows;
     rowArrowUpdaters.push(updateArrows);
 
+    if (trackEl.addEventListener) {
+      trackEl.addEventListener('scroll', updateArrows, false);
+
+      // Basic touch swipe/slide helper for mobile & older touch WebViews
+      var touchStartX = 0;
+      var touchStartY = 0;
+      var touchStartScroll = 0;
+      var isHorizontalSwipe = false;
+
+      trackEl.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchStartScroll = trackEl.scrollLeft;
+        isHorizontalSwipe = false;
+      }, false);
+
+      trackEl.addEventListener('touchmove', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        var dx = touchStartX - e.touches[0].clientX;
+        var dy = touchStartY - e.touches[0].clientY;
+        if (!isHorizontalSwipe && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
+          isHorizontalSwipe = true;
+        }
+        if (isHorizontalSwipe) {
+          trackEl.scrollLeft = touchStartScroll + dx;
+          updateArrows();
+        }
+      }, false);
+    }
+
     carouselWrap.appendChild(leftBtn);
     carouselWrap.appendChild(rightBtn);
     setTimeout(updateArrows, 0);
@@ -235,8 +266,79 @@
     }
   }
 
+  function mergeDeviceTimeline(movie) {
+    if (!movie || !global.AppDeviceCache) return movie;
+    var cached = global.AppDeviceCache.getTimeline(movie.id);
+    if (!cached) return movie;
+    if (!movie.timeline || (cached.updatedAt && (!movie.timeline.updatedAt || cached.updatedAt > movie.timeline.updatedAt))) {
+      movie.timeline = {
+        currentTime: cached.currentTime,
+        duration: cached.duration,
+        completed: Boolean(cached.completed),
+        updatedAt: cached.updatedAt
+      };
+    }
+    return movie;
+  }
+
+  function filterByCurrentType(items) {
+    if (!currentFilterType) return items;
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && items[i].type === currentFilterType) {
+        out.push(items[i]);
+      }
+    }
+    return out;
+  }
+
+  function renderSearchHistoryBar() {
+    var bar = document.getElementById('search-history-bar');
+    if (!bar || !global.AppDeviceCache) return;
+    var history = global.AppDeviceCache.getSearchHistory();
+    if (!history || history.length === 0) {
+      global.AppUtil.addClass(bar, 'is-hidden');
+      bar.innerHTML = '';
+      return;
+    }
+
+    bar.innerHTML = '';
+    var label = document.createElement('span');
+    label.className = 'search-history-label';
+    label.appendChild(document.createTextNode('Recent searches:'));
+    bar.appendChild(label);
+
+    for (var i = 0; i < history.length; i++) {
+      (function (term) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'history-chip';
+        chip.setAttribute('data-nav', 'history-chip');
+        chip.appendChild(document.createTextNode(term));
+        chip.onclick = function () {
+          document.getElementById('search-input').value = term;
+          runSearch(term);
+        };
+        bar.appendChild(chip);
+      })(history[i]);
+    }
+
+    var clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'history-clear-btn';
+    clearBtn.appendChild(document.createTextNode('Clear'));
+    clearBtn.onclick = function () {
+      global.AppDeviceCache.clearSearchHistory();
+      renderSearchHistoryBar();
+    };
+    bar.appendChild(clearBtn);
+
+    global.AppUtil.removeClass(bar, 'is-hidden');
+  }
+
   function loadHome() {
     global.AppUtil.addClass(document.getElementById('search-status'), 'is-hidden');
+    global.AppUtil.addClass(document.getElementById('search-history-bar'), 'is-hidden');
     global.AppUtil.removeClass(document.getElementById('hero-banner'), 'is-hidden');
 
     var url = '/api/home?profileId=' + encodeURIComponent(currentProfileId);
@@ -257,8 +359,43 @@
         currentProfileId = data.profile.id;
         global.AppStorage.set('pranix_profile_id', currentProfileId);
       }
-      renderHero(data.hero);
-      renderRows(data.rows || []);
+
+      var rows = data.rows || [];
+      var hasContinueRow = false;
+      for (var r = 0; r < rows.length; r++) {
+        if (rows[r].id === 'continue-watching') {
+          hasContinueRow = true;
+        }
+        var items = rows[r].items || [];
+        for (var k = 0; k < items.length; k++) {
+          mergeDeviceTimeline(items[k]);
+        }
+      }
+
+      if (global.AppDeviceCache) {
+        if (!hasContinueRow) {
+          var cw = filterByCurrentType(global.AppDeviceCache.getContinueWatching());
+          if (cw.length > 0) {
+            rows.unshift({
+              id: 'continue-watching',
+              title: 'Continue Watching',
+              items: cw
+            });
+          }
+        }
+        var historyItems = filterByCurrentType(global.AppDeviceCache.getWatchHistory());
+        if (historyItems.length > 0) {
+          rows.push({
+            id: 'watch-history',
+            title: 'Watch History (This Device)',
+            items: historyItems
+          });
+        }
+      }
+
+      var hero = mergeDeviceTimeline(data.hero);
+      renderHero(hero);
+      renderRows(rows);
     });
   }
 
@@ -269,9 +406,15 @@
       return;
     }
 
+    if (global.AppDeviceCache) {
+      global.AppDeviceCache.addSearchQuery(q);
+    }
+
     global.AppUtil.addClass(document.getElementById('hero-banner'), 'is-hidden');
+    renderSearchHistoryBar();
     var statusEl = document.getElementById('search-status');
-    statusEl.innerHTML = 'Searching for "' + q + '"...';
+    statusEl.innerHTML = '';
+    statusEl.appendChild(document.createTextNode('Searching for "' + q + '"...'));
     global.AppUtil.removeClass(statusEl, 'is-hidden');
 
     var searchUrl = '/api/search?profileId=' + encodeURIComponent(currentProfileId) + '&q=' + encodeURIComponent(q);
@@ -285,7 +428,11 @@
       null,
       function (err, data) {
         if (err || !data) return;
-        statusEl.innerHTML = 'Search results for "' + q + '" (' + data.results.length + ')';
+        statusEl.innerHTML = '';
+        statusEl.appendChild(document.createTextNode('Search results for "' + q + '" (' + data.results.length + ')'));
+        for (var i = 0; i < data.results.length; i++) {
+          mergeDeviceTimeline(data.results[i]);
+        }
         renderRows([{ id: 'search-results', title: 'Matches', items: data.results }]);
       }
     );
@@ -298,7 +445,7 @@
       null,
       function (err, data) {
         if (err || !data || !data.movie) return;
-        var m = data.movie;
+        var m = mergeDeviceTimeline(data.movie);
         currentModalMovie = m;
 
         document.getElementById('modal-poster').src = m.posterUrl;
@@ -429,6 +576,11 @@
     };
 
     var searchInput = document.getElementById('search-input');
+    searchInput.onfocus = function () {
+      if (global.AppDeviceCache && global.AppDeviceCache.getSearchHistory().length > 0) {
+        renderSearchHistoryBar();
+      }
+    };
     searchInput.onkeyup = function () {
       var val = searchInput.value;
       if (searchTimer) clearTimeout(searchTimer);
