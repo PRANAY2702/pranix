@@ -1,0 +1,19 @@
+{
+  "name": "pranix-stream",
+  "version": "1.0.0",
+  "description": "Netflix-style movie streaming site with smart recommendations, timeline persistence, and legacy ES5 / Smart TV support",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "check:es5": "node tests/es5-check.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "acorn": "^8.14.0"
+  }
+}
+
