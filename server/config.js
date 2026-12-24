@@ -7,7 +7,7 @@ module.exports = {
   port: parseInt(process.env.PORT, 10) || 3000,
   dbPath: process.env.DB_PATH
     ? path.resolve(process.cwd(), process.env.DB_PATH)
-    : path.resolve(process.cwd(), 'data', 'streaming.db'),
+    : (process.env.VERCEL ? '/tmp/streaming.db' : path.resolve(process.cwd(), 'data', 'streaming.db')),
   tmdb: {
     apiKey: (process.env.TMDB_API_KEY || '').trim(),
     baseUrl: (process.env.TMDB_BASE_URL || 'https://api.tmdb.org/3').replace(/\/+$/, ''),
