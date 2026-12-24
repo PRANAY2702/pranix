@@ -266,11 +266,12 @@
     }
   }
 
-  function mergeDeviceTimeline(movie) {
-    if (!movie || !global.AppDeviceCache) return movie;
+  function applyDeviceTimeline(movie) {
+    if (!movie) return movie;
+    movie.timeline = null;
+    if (!global.AppDeviceCache) return movie;
     var cached = global.AppDeviceCache.getTimeline(movie.id);
-    if (!cached) return movie;
-    if (!movie.timeline || (cached.updatedAt && (!movie.timeline.updatedAt || cached.updatedAt > movie.timeline.updatedAt))) {
+    if (cached) {
       movie.timeline = {
         currentTime: cached.currentTime,
         duration: cached.duration,
@@ -360,28 +361,27 @@
         global.AppStorage.set('pranix_profile_id', currentProfileId);
       }
 
-      var rows = data.rows || [];
-      var hasContinueRow = false;
-      for (var r = 0; r < rows.length; r++) {
-        if (rows[r].id === 'continue-watching') {
-          hasContinueRow = true;
+      var serverRows = data.rows || [];
+      var rows = [];
+      for (var r = 0; r < serverRows.length; r++) {
+        if (serverRows[r].id === 'continue-watching' || serverRows[r].id === 'because-you-watched') {
+          continue;
         }
-        var items = rows[r].items || [];
+        var items = serverRows[r].items || [];
         for (var k = 0; k < items.length; k++) {
-          mergeDeviceTimeline(items[k]);
+          applyDeviceTimeline(items[k]);
         }
+        rows.push(serverRows[r]);
       }
 
       if (global.AppDeviceCache) {
-        if (!hasContinueRow) {
-          var cw = filterByCurrentType(global.AppDeviceCache.getContinueWatching());
-          if (cw.length > 0) {
-            rows.unshift({
-              id: 'continue-watching',
-              title: 'Continue Watching',
-              items: cw
-            });
-          }
+        var cw = filterByCurrentType(global.AppDeviceCache.getContinueWatching());
+        if (cw.length > 0) {
+          rows.unshift({
+            id: 'continue-watching',
+            title: 'Continue Watching',
+            items: cw
+          });
         }
         var historyItems = filterByCurrentType(global.AppDeviceCache.getWatchHistory());
         if (historyItems.length > 0) {
@@ -393,7 +393,7 @@
         }
       }
 
-      var hero = mergeDeviceTimeline(data.hero);
+      var hero = applyDeviceTimeline(data.hero);
       renderHero(hero);
       renderRows(rows);
     });
@@ -431,7 +431,7 @@
         statusEl.innerHTML = '';
         statusEl.appendChild(document.createTextNode('Search results for "' + q + '" (' + data.results.length + ')'));
         for (var i = 0; i < data.results.length; i++) {
-          mergeDeviceTimeline(data.results[i]);
+          applyDeviceTimeline(data.results[i]);
         }
         renderRows([{ id: 'search-results', title: 'Matches', items: data.results }]);
       }
@@ -445,7 +445,7 @@
       null,
       function (err, data) {
         if (err || !data || !data.movie) return;
-        var m = mergeDeviceTimeline(data.movie);
+        var m = applyDeviceTimeline(data.movie);
         currentModalMovie = m;
 
         document.getElementById('modal-poster').src = m.posterUrl;

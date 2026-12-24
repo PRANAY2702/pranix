@@ -73,7 +73,7 @@
     }
   }
 
-  function syncTimeline(eventType, useBeacon) {
+  function syncTimeline(eventType) {
     if (!activeMovie) return;
     var current = isEmbedMode
       ? Math.floor(embedElapsedSeconds || 0)
@@ -90,23 +90,6 @@
     if (global.AppDeviceCache) {
       global.AppDeviceCache.saveTimeline(activeMovie, current, duration, eventType === 'complete');
     }
-
-    var payload = {
-      profileId: activeProfileId,
-      movieId: activeMovie.id,
-      currentTime: current,
-      duration: duration,
-      eventType: eventType || 'progress'
-    };
-
-    if (useBeacon && navigator.sendBeacon) {
-      try {
-        navigator.sendBeacon('/api/timeline', JSON.stringify(payload));
-        return;
-      } catch (_e) {}
-    }
-
-    global.AppHttp.request('POST', '/api/timeline', payload, function () {});
   }
 
   function destroyHls() {
