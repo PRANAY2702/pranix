@@ -247,6 +247,10 @@
     global.AppHttp.request('GET', url, null, function (err, data) {
       if (err || !data) {
         document.getElementById('hero-title').innerHTML = 'Unable to load catalog';
+        document.getElementById('hero-desc').innerHTML = '';
+        document.getElementById('hero-desc').appendChild(
+          document.createTextNode(err && err.message ? err.message : 'Unknown error')
+        );
         return;
       }
       if (data.profile) {

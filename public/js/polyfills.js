@@ -65,7 +65,14 @@
         }
         callback(null, parsed);
       } else {
-        callback(new Error('HTTP ' + xhr.status), null);
+        var errMsg = 'HTTP ' + xhr.status;
+        try {
+          var errObj = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+          if (errObj && errObj.error) {
+            errMsg += ': ' + errObj.error;
+          }
+        } catch (_parseErr) {}
+        callback(new Error(errMsg), null);
       }
     };
 

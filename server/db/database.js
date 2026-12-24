@@ -103,14 +103,24 @@ function createDatabase(dbPath) {
     console.warn('node:sqlite not available on this Node version; using JSON file store.');
     return createJsonFallbackDatabase(dbPath);
   }
-  if (dbPath !== ':memory:') {
-    const dir = path.dirname(dbPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+
+  let effectivePath = dbPath;
+  if (effectivePath !== ':memory:') {
+    const dir = path.dirname(effectivePath);
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+    } catch (err) {
+      if (err && (err.code === 'EROFS' || err.code === 'EACCES')) {
+        effectivePath = '/tmp/streaming.db';
+      } else {
+        throw err;
+      }
     }
   }
 
-  const db = new DatabaseSync(dbPath);
+  const db = new DatabaseSync(effectivePath);
 
   db.exec(`
     PRAGMA journal_mode = WAL;
