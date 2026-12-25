@@ -23,7 +23,7 @@ test('tmdb: normalizes movie and TV items with BingeAPI embed URLs', function ()
   assert.equal(movie.streamType, 'embed');
   assert.ok(movie.streamUrl.indexOf('https://bingeapi.st/embed/movie/27205') === 0);
   assert.deepEqual(movie.genres, ['Action', 'Sci-Fi']);
-  assert.equal(movie.posterUrl, 'https://image.tmdb.org/t/p/w500/poster.jpg');
+  assert.equal(movie.posterUrl, 'https://image.tmdb.org/t/p/w342/poster.jpg');
 
   const tv = normalizeTmdbItem({
     id: 1396,

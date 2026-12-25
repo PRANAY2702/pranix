@@ -217,7 +217,7 @@ function buildHomeRecommendations(options) {
     rows.push({
       id: 'top-picks',
       title: hasPreferences ? 'Top Picks for ' + profileName : 'Trending Now',
-      items: topPicks
+      items: topPicks.slice(0, 14)
     });
   }
 
@@ -260,14 +260,17 @@ function buildHomeRecommendations(options) {
     return genreBuckets[b].length - genreBuckets[a].length;
   });
 
-  for (let i = 0; i < genreNames.length; i++) {
+  const maxGenreRows = 6;
+  let addedGenreRows = 0;
+  for (let i = 0; i < genreNames.length && addedGenreRows < maxGenreRows; i++) {
     const genre = genreNames[i];
     if (genreBuckets[genre].length >= 2) {
       rows.push({
         id: 'genre-' + genre.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         title: genre,
-        items: genreBuckets[genre]
+        items: genreBuckets[genre].slice(0, 14)
       });
+      addedGenreRows++;
     }
   }
 

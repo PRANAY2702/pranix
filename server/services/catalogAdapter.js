@@ -56,10 +56,10 @@ function normalizeTmdbItem(raw, forcedMediaType, genreMap, imageBaseUrl) {
     tags: [],
     cast: cast,
     director: director,
-    posterUrl: raw.poster_path ? (imgBase + '/w500' + raw.poster_path) : '/assets/posters/default.svg',
+    posterUrl: raw.poster_path ? (imgBase + '/w342' + raw.poster_path) : '/assets/posters/default.svg',
     backdropUrl: raw.backdrop_path
-      ? (imgBase + '/w1280' + raw.backdrop_path)
-      : (raw.poster_path ? (imgBase + '/w780' + raw.poster_path) : '/assets/posters/default.svg'),
+      ? (imgBase + '/w780' + raw.backdrop_path)
+      : (raw.poster_path ? (imgBase + '/w500' + raw.poster_path) : '/assets/posters/default.svg'),
     streamUrl: buildBingeEmbedUrl(tmdbId, mediaType, 1, 1),
     streamType: 'embed',
     type: mediaType,

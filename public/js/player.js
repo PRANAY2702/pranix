@@ -73,23 +73,8 @@
     }
   }
 
-  function syncTimeline(eventType) {
-    if (!activeMovie) return;
-    var current = isEmbedMode
-      ? Math.floor(embedElapsedSeconds || 0)
-      : Math.floor((videoEl && videoEl.currentTime) || 0);
-    var duration = isEmbedMode
-      ? Math.floor(embedDurationSeconds || activeMovie.duration || 0)
-      : Math.floor((videoEl && videoEl.duration) || activeMovie.duration || 0);
-
-    if (eventType === 'progress' && Math.abs(current - lastSyncedTime) < 5) {
-      return;
-    }
-    lastSyncedTime = current;
-
-    if (global.AppDeviceCache) {
-      global.AppDeviceCache.saveTimeline(activeMovie, current, duration, eventType === 'complete');
-    }
+  function syncTimeline() {
+    /* Client-side timeline caching disabled for low-RAM TVs */
   }
 
   function destroyHls() {
@@ -125,7 +110,13 @@
 
     if (isHls && !canNativeHls && global.MediaSource) {
       if (global.Hls && global.Hls.isSupported()) {
-        hlsInstance = new global.Hls();
+        hlsInstance = new global.Hls({
+          maxBufferLength: 10,
+          maxMaxBufferLength: 16,
+          maxBufferSize: 15 * 1000 * 1000,
+          backBufferLength: 2,
+          capLevelToPlayerSize: true
+        });
         hlsInstance.loadSource(streamUrl);
         hlsInstance.attachMedia(videoEl);
         hlsInstance.on(global.Hls.Events.MANIFEST_PARSED, seekAndPlay);
@@ -175,16 +166,6 @@
       global.AppUtil.removeClass(embedEl, 'is-hidden');
 
       embedEl.src = streamUrl;
-      if (resumeAt > 5) {
-        showToast('Saved timeline: ' + global.AppUtil.formatTime(resumeAt));
-      }
-      syncTimeline('play');
-
-      if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(function () {
-        embedElapsedSeconds += 10;
-        syncTimeline('progress');
-      }, 10000);
 
       var backBtn = document.getElementById('player-back-btn');
       if (backBtn) global.AppNav.setFocus(backBtn);
@@ -197,14 +178,6 @@
     global.AppUtil.removeClass(bottomBarEl, 'is-hidden');
 
     attachStream(streamUrl, streamType, resumeAt);
-    syncTimeline('play');
-
-    if (syncTimer) clearInterval(syncTimer);
-    syncTimer = setInterval(function () {
-      if (videoEl && !videoEl.paused && !videoEl.ended) {
-        syncTimeline('progress');
-      }
-    }, 10000);
 
     if (playPauseBtn) {
       global.AppNav.setFocus(playPauseBtn);

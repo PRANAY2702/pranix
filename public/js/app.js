@@ -69,6 +69,8 @@
 
     var img = document.createElement('img');
     img.className = 'card-poster';
+    img.loading = 'lazy';
+    img.decoding = 'async';
     img.src = movie.posterUrl;
     img.alt = movie.title;
     posterWrap.appendChild(img);
@@ -266,80 +268,8 @@
     }
   }
 
-  function applyDeviceTimeline(movie) {
-    if (!movie) return movie;
-    movie.timeline = null;
-    if (!global.AppDeviceCache) return movie;
-    var cached = global.AppDeviceCache.getTimeline(movie.id);
-    if (cached) {
-      movie.timeline = {
-        currentTime: cached.currentTime,
-        duration: cached.duration,
-        completed: Boolean(cached.completed),
-        updatedAt: cached.updatedAt
-      };
-    }
-    return movie;
-  }
-
-  function filterByCurrentType(items) {
-    if (!currentFilterType) return items;
-    var out = [];
-    for (var i = 0; i < items.length; i++) {
-      if (items[i] && items[i].type === currentFilterType) {
-        out.push(items[i]);
-      }
-    }
-    return out;
-  }
-
-  function renderSearchHistoryBar() {
-    var bar = document.getElementById('search-history-bar');
-    if (!bar || !global.AppDeviceCache) return;
-    var history = global.AppDeviceCache.getSearchHistory();
-    if (!history || history.length === 0) {
-      global.AppUtil.addClass(bar, 'is-hidden');
-      bar.innerHTML = '';
-      return;
-    }
-
-    bar.innerHTML = '';
-    var label = document.createElement('span');
-    label.className = 'search-history-label';
-    label.appendChild(document.createTextNode('Recent searches:'));
-    bar.appendChild(label);
-
-    for (var i = 0; i < history.length; i++) {
-      (function (term) {
-        var chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'history-chip';
-        chip.setAttribute('data-nav', 'history-chip');
-        chip.appendChild(document.createTextNode(term));
-        chip.onclick = function () {
-          document.getElementById('search-input').value = term;
-          runSearch(term);
-        };
-        bar.appendChild(chip);
-      })(history[i]);
-    }
-
-    var clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'history-clear-btn';
-    clearBtn.appendChild(document.createTextNode('Clear'));
-    clearBtn.onclick = function () {
-      global.AppDeviceCache.clearSearchHistory();
-      renderSearchHistoryBar();
-    };
-    bar.appendChild(clearBtn);
-
-    global.AppUtil.removeClass(bar, 'is-hidden');
-  }
-
   function loadHome() {
     global.AppUtil.addClass(document.getElementById('search-status'), 'is-hidden');
-    global.AppUtil.addClass(document.getElementById('search-history-bar'), 'is-hidden');
     global.AppUtil.removeClass(document.getElementById('hero-banner'), 'is-hidden');
 
     var url = '/api/home?profileId=' + encodeURIComponent(currentProfileId);
@@ -356,10 +286,6 @@
         );
         return;
       }
-      if (data.profile) {
-        currentProfileId = data.profile.id;
-        global.AppStorage.set('pranix_profile_id', currentProfileId);
-      }
 
       var serverRows = data.rows || [];
       var rows = [];
@@ -367,34 +293,10 @@
         if (serverRows[r].id === 'continue-watching' || serverRows[r].id === 'because-you-watched') {
           continue;
         }
-        var items = serverRows[r].items || [];
-        for (var k = 0; k < items.length; k++) {
-          applyDeviceTimeline(items[k]);
-        }
         rows.push(serverRows[r]);
       }
 
-      if (global.AppDeviceCache) {
-        var cw = filterByCurrentType(global.AppDeviceCache.getContinueWatching());
-        if (cw.length > 0) {
-          rows.unshift({
-            id: 'continue-watching',
-            title: 'Continue Watching',
-            items: cw
-          });
-        }
-        var historyItems = filterByCurrentType(global.AppDeviceCache.getWatchHistory());
-        if (historyItems.length > 0) {
-          rows.push({
-            id: 'watch-history',
-            title: 'Watch History (This Device)',
-            items: historyItems
-          });
-        }
-      }
-
-      var hero = applyDeviceTimeline(data.hero);
-      renderHero(hero);
+      renderHero(data.hero);
       renderRows(rows);
     });
   }
@@ -406,12 +308,7 @@
       return;
     }
 
-    if (global.AppDeviceCache) {
-      global.AppDeviceCache.addSearchQuery(q);
-    }
-
     global.AppUtil.addClass(document.getElementById('hero-banner'), 'is-hidden');
-    renderSearchHistoryBar();
     var statusEl = document.getElementById('search-status');
     statusEl.innerHTML = '';
     statusEl.appendChild(document.createTextNode('Searching for "' + q + '"...'));
@@ -430,9 +327,6 @@
         if (err || !data) return;
         statusEl.innerHTML = '';
         statusEl.appendChild(document.createTextNode('Search results for "' + q + '" (' + data.results.length + ')'));
-        for (var i = 0; i < data.results.length; i++) {
-          applyDeviceTimeline(data.results[i]);
-        }
         renderRows([{ id: 'search-results', title: 'Matches', items: data.results }]);
       }
     );
@@ -445,7 +339,7 @@
       null,
       function (err, data) {
         if (err || !data || !data.movie) return;
-        var m = applyDeviceTimeline(data.movie);
+        var m = data.movie;
         currentModalMovie = m;
 
         document.getElementById('modal-poster').src = m.posterUrl;
@@ -503,9 +397,28 @@
     currentModalMovie = null;
   }
 
+  function releaseBrowseMemory() {
+    var rowsEl = document.getElementById('rows-container');
+    if (rowsEl) rowsEl.innerHTML = '';
+    var banner = document.getElementById('hero-banner');
+    if (banner) banner.style.backgroundImage = 'none';
+    var simList = document.getElementById('modal-similar-list');
+    if (simList) simList.innerHTML = '';
+    var mainView = document.getElementById('main-view');
+    if (mainView) global.AppUtil.addClass(mainView, 'is-hidden');
+    var topbar = document.getElementById('topbar');
+    if (topbar) global.AppUtil.addClass(topbar, 'is-hidden');
+    rowArrowUpdaters = [];
+  }
+
   function startPlayback(movie, fromZero) {
     closeDetailModal();
+    releaseBrowseMemory();
     global.AppPlayer.open(movie, currentProfileId, fromZero, function () {
+      var mainView = document.getElementById('main-view');
+      if (mainView) global.AppUtil.removeClass(mainView, 'is-hidden');
+      var topbar = document.getElementById('topbar');
+      if (topbar) global.AppUtil.removeClass(topbar, 'is-hidden');
       loadHome();
     });
   }
@@ -601,11 +514,6 @@
     };
 
     var searchInput = document.getElementById('search-input');
-    searchInput.onfocus = function () {
-      if (global.AppDeviceCache && global.AppDeviceCache.getSearchHistory().length > 0) {
-        renderSearchHistoryBar();
-      }
-    };
     searchInput.onkeyup = function () {
       var val = searchInput.value;
       if (searchTimer) clearTimeout(searchTimer);

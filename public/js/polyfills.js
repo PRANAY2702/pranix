@@ -98,27 +98,6 @@
     }
   }
 
-  /* Storage wrapper with in-memory fallback for restricted TV WebViews */
-  var memoryStore = {};
-  var storage = {
-    get: function (key) {
-      try {
-        if (global.localStorage) {
-          return global.localStorage.getItem(key);
-        }
-      } catch (_e) {}
-      return memoryStore.hasOwnProperty(key) ? memoryStore[key] : null;
-    },
-    set: function (key, val) {
-      memoryStore[key] = String(val);
-      try {
-        if (global.localStorage) {
-          global.localStorage.setItem(key, String(val));
-        }
-      } catch (_e) {}
-    }
-  };
-
   /* Time formatting helper (MM:SS or HH:MM:SS) */
   function formatTime(seconds) {
     var total = Math.floor(Number(seconds) || 0);
@@ -153,144 +132,10 @@
     el.className = next.join(' ');
   }
 
-  /* Per-device browser cache for watch history, resume timelines & search history */
-  var TIMELINE_CACHE_KEY = 'pranix_device_cache_v1';
-  var SEARCH_CACHE_KEY = 'pranix_search_history_v1';
-
-  function readJsonCache(key, fallbackVal) {
-    var raw = storage.get(key);
-    if (!raw) return fallbackVal;
-    try {
-      return JSON.parse(raw);
-    } catch (_e) {
-      return fallbackVal;
-    }
-  }
-
-  function writeJsonCache(key, val) {
-    try {
-      storage.set(key, JSON.stringify(val));
-    } catch (_e) {}
-  }
-
-  function compactMovieSnapshot(movie) {
-    return {
-      id: movie.id,
-      tmdbId: movie.tmdbId || movie.id,
-      title: movie.title,
-      description: movie.description || '',
-      year: movie.year || 0,
-      duration: movie.duration || 0,
-      genres: movie.genres || [],
-      posterUrl: movie.posterUrl || '/assets/posters/default.svg',
-      backdropUrl: movie.backdropUrl || movie.posterUrl || '/assets/posters/default.svg',
-      streamType: movie.streamType || 'embed',
-      type: movie.type || 'movie',
-      rating: movie.rating || 0
-    };
-  }
-
-  var deviceCache = {
-    saveTimeline: function (movie, currentTime, duration, forceCompleted) {
-      if (!movie || !movie.id) return;
-      var list = readJsonCache(TIMELINE_CACHE_KEY, []);
-      var safeTime = Math.max(0, Number(currentTime) || 0);
-      var safeDuration = Math.max(0, Number(duration) || movie.duration || 0);
-      var ratio = safeDuration > 0 ? safeTime / safeDuration : 0;
-      var completed = Boolean(forceCompleted || ratio >= 0.90);
-      var now = new Date().getTime();
-
-      var next = [];
-      next.push({
-        movieId: String(movie.id),
-        movie: compactMovieSnapshot(movie),
-        currentTime: safeTime,
-        duration: safeDuration,
-        completed: completed,
-        updatedAt: now
-      });
-
-      for (var i = 0; i < list.length && next.length < 40; i++) {
-        if (list[i] && list[i].movieId !== String(movie.id)) {
-          next.push(list[i]);
-        }
-      }
-      writeJsonCache(TIMELINE_CACHE_KEY, next);
-    },
-    getTimeline: function (movieId) {
-      var list = readJsonCache(TIMELINE_CACHE_KEY, []);
-      var target = String(movieId);
-      for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].movieId === target) {
-          return list[i];
-        }
-      }
-      return null;
-    },
-    getContinueWatching: function () {
-      var list = readJsonCache(TIMELINE_CACHE_KEY, []);
-      var out = [];
-      for (var i = 0; i < list.length; i++) {
-        var entry = list[i];
-        if (entry && entry.movie && !entry.completed && entry.currentTime >= 5) {
-          var m = compactMovieSnapshot(entry.movie);
-          m.timeline = {
-            currentTime: entry.currentTime,
-            duration: entry.duration,
-            completed: false,
-            updatedAt: entry.updatedAt
-          };
-          out.push(m);
-        }
-      }
-      return out;
-    },
-    getWatchHistory: function () {
-      var list = readJsonCache(TIMELINE_CACHE_KEY, []);
-      var out = [];
-      for (var i = 0; i < list.length; i++) {
-        var entry = list[i];
-        if (entry && entry.movie) {
-          var m = compactMovieSnapshot(entry.movie);
-          m.timeline = {
-            currentTime: entry.currentTime,
-            duration: entry.duration,
-            completed: Boolean(entry.completed),
-            updatedAt: entry.updatedAt
-          };
-          out.push(m);
-        }
-      }
-      return out;
-    },
-    addSearchQuery: function (q) {
-      var clean = String(q || '').trim();
-      if (clean.length < 2) return;
-      var list = readJsonCache(SEARCH_CACHE_KEY, []);
-      var next = [clean];
-      var cleanLower = clean.toLowerCase();
-      for (var i = 0; i < list.length && next.length < 8; i++) {
-        if (String(list[i]).toLowerCase() !== cleanLower) {
-          next.push(list[i]);
-        }
-      }
-      writeJsonCache(SEARCH_CACHE_KEY, next);
-    },
-    getSearchHistory: function () {
-      return readJsonCache(SEARCH_CACHE_KEY, []);
-    },
-    clearSearchHistory: function () {
-      writeJsonCache(SEARCH_CACHE_KEY, []);
-    }
-  };
-
   global.AppHttp = { request: request };
-  global.AppStorage = storage;
-  global.AppDeviceCache = deviceCache;
   global.AppUtil = {
     formatTime: formatTime,
     addClass: addClass,
     removeClass: removeClass
   };
 })(window);
-

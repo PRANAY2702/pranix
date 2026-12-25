@@ -261,52 +261,9 @@ select:focus,
   background-color: rgba(109, 109, 110, 0.48);
 }
 
-/* Search History Bar & Status */
-.search-history-bar {
-  padding: 82px 44px 0 44px;
-}
-
-.search-history-label {
-  display: inline-block;
-  font-size: 13px;
-  color: #a3a3a3;
-  margin-right: 10px;
-  vertical-align: middle;
-}
-
-.history-chip {
-  display: inline-block;
-  background-color: #262626;
-  color: #ffffff;
-  border: 1px solid #444444;
-  padding: 5px 12px;
-  margin: 4px 8px 4px 0;
-  font-size: 13px;
-  border-radius: 16px;
-  cursor: pointer;
-  vertical-align: middle;
-}
-
-.history-chip:hover,
-.history-chip.is-focused {
-  background-color: #e50914;
-  border-color: #ffffff;
-}
-
-.history-clear-btn {
-  display: inline-block;
-  background-color: transparent;
-  color: #999999;
-  border: none;
-  padding: 5px 8px;
-  font-size: 12px;
-  cursor: pointer;
-  text-decoration: underline;
-  vertical-align: middle;
-}
-
+/* Search Status */
 .search-status {
-  padding: 18px 44px 0 44px;
+  padding: 92px 44px 0 44px;
   font-size: 18px;
   color: #cccccc;
 }
