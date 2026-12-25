@@ -397,29 +397,15 @@
     currentModalMovie = null;
   }
 
-  function releaseBrowseMemory() {
-    var rowsEl = document.getElementById('rows-container');
-    if (rowsEl) rowsEl.innerHTML = '';
-    var banner = document.getElementById('hero-banner');
-    if (banner) banner.style.backgroundImage = 'none';
-    var simList = document.getElementById('modal-similar-list');
-    if (simList) simList.innerHTML = '';
-    var mainView = document.getElementById('main-view');
-    if (mainView) global.AppUtil.addClass(mainView, 'is-hidden');
-    var topbar = document.getElementById('topbar');
-    if (topbar) global.AppUtil.addClass(topbar, 'is-hidden');
-    rowArrowUpdaters = [];
-  }
-
   function startPlayback(movie, fromZero) {
+    var mainView = document.getElementById('main-view');
+    var topbar = document.getElementById('topbar');
     closeDetailModal();
-    releaseBrowseMemory();
+    if (mainView) global.AppUtil.addClass(mainView, 'is-hidden');
+    if (topbar) global.AppUtil.addClass(topbar, 'is-hidden');
     global.AppPlayer.open(movie, currentProfileId, fromZero, function () {
-      var mainView = document.getElementById('main-view');
       if (mainView) global.AppUtil.removeClass(mainView, 'is-hidden');
-      var topbar = document.getElementById('topbar');
       if (topbar) global.AppUtil.removeClass(topbar, 'is-hidden');
-      loadHome();
     });
   }
 
