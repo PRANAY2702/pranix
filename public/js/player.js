@@ -22,6 +22,9 @@
 
   var activeMovie = null;
   var activeProfileId = 1;
+  var activeProvider = 'hdplay4u';
+  var activeSeason = 1;
+  var activeEpisode = 1;
   var isEmbedMode = false;
   var embedElapsedSeconds = 0;
   var embedDurationSeconds = 0;
@@ -156,7 +159,7 @@
     }
 
     isEmbedMode = streamType === 'embed' ||
-      (streamUrl && streamUrl.indexOf('bingeapi.') !== -1);
+      (streamUrl && (streamUrl.indexOf('hdplay4u.') !== -1 || streamUrl.indexOf('bingeapi.') !== -1 || streamUrl.indexOf('vidsrc.') !== -1));
 
     if (isEmbedMode && embedEl) {
       embedElapsedSeconds = resumeAt;
@@ -185,32 +188,76 @@
     wakeOsd();
   }
 
-  function open(movie, profileId, startFromZero, onClose) {
-    activeMovie = movie;
-    activeProfileId = profileId || 1;
-    onCloseCallback = onClose || null;
-    lastSyncedTime = -1;
-
-    if (titleEl) {
-      titleEl.innerHTML = '';
-      titleEl.appendChild(document.createTextNode(movie.title));
+  function updateProviderButtons(provider) {
+    var hdBtn = document.getElementById('player-prov-hdplay4u');
+    var bbBtn = document.getElementById('player-prov-bingebang');
+    var vsBtn = document.getElementById('player-prov-vidsrc');
+    if (hdBtn) {
+      if (provider === 'hdplay4u') global.AppUtil.addClass(hdBtn, 'is-active');
+      else global.AppUtil.removeClass(hdBtn, 'is-active');
     }
-
-    global.AppUtil.removeClass(overlayEl, 'is-hidden');
-
-    if (movie.streamUrl) {
-      startWithStream(movie, startFromZero, movie.streamUrl, movie.streamType);
-      return;
+    if (bbBtn) {
+      if (provider === 'bingebang') global.AppUtil.addClass(bbBtn, 'is-active');
+      else global.AppUtil.removeClass(bbBtn, 'is-active');
     }
+    if (vsBtn) {
+      if (provider === 'vidsrc') global.AppUtil.addClass(vsBtn, 'is-active');
+      else global.AppUtil.removeClass(vsBtn, 'is-active');
+    }
+  }
 
-    global.AppHttp.request('GET', '/api/play/' + encodeURIComponent(movie.id), null, function (err, data) {
+  function updatePlayerTitle() {
+    if (!titleEl || !activeMovie) return;
+    titleEl.innerHTML = '';
+    var text = activeMovie.title;
+    if (activeMovie.type === 'tvshow') {
+      text += ' — S' + activeSeason + ' E' + activeEpisode;
+    }
+    titleEl.appendChild(document.createTextNode(text));
+  }
+
+  function loadProviderStream(movie, startFromZero, provider) {
+    activeProvider = provider || 'hdplay4u';
+    updateProviderButtons(activeProvider);
+    updatePlayerTitle();
+
+    var url = '/api/play/' + encodeURIComponent(movie.id) + '?provider=' + encodeURIComponent(activeProvider);
+    if (movie.type === 'tvshow') {
+      url += '&season=' + encodeURIComponent(activeSeason) + '&episode=' + encodeURIComponent(activeEpisode);
+    }
+    global.AppHttp.request('GET', url, null, function (err, data) {
       if (!activeMovie || activeMovie.id !== movie.id) return;
       if (err || !data || !data.streamUrl) {
-        showToast('Unable to load stream');
+        showToast('Stream unavailable on ' + activeProvider);
         return;
       }
       startWithStream(movie, startFromZero, data.streamUrl, data.streamType || movie.streamType);
     });
+  }
+
+  function open(movie, profileId, startFromZero, onClose, provider, season, episode) {
+    activeMovie = movie;
+    activeProfileId = profileId || 1;
+    activeSeason = parseInt(season, 10) || 1;
+    activeEpisode = parseInt(episode, 10) || 1;
+    onCloseCallback = onClose || null;
+    lastSyncedTime = -1;
+
+    var epControls = document.getElementById('player-episode-controls');
+    if (epControls) {
+      if (movie.type === 'tvshow') global.AppUtil.removeClass(epControls, 'is-hidden');
+      else global.AppUtil.addClass(epControls, 'is-hidden');
+    }
+
+    updatePlayerTitle();
+    global.AppUtil.removeClass(overlayEl, 'is-hidden');
+
+    if (movie.streamUrl && !provider) {
+      startWithStream(movie, startFromZero, movie.streamUrl, movie.streamType);
+      return;
+    }
+
+    loadProviderStream(movie, startFromZero, provider || activeProvider);
   }
 
   function close() {
@@ -342,6 +389,27 @@
     }
 
     document.getElementById('player-back-btn').onclick = close;
+    document.getElementById('player-prov-hdplay4u').onclick = function () {
+      if (activeMovie) loadProviderStream(activeMovie, false, 'hdplay4u');
+    };
+    document.getElementById('player-prov-bingebang').onclick = function () {
+      if (activeMovie) loadProviderStream(activeMovie, false, 'bingebang');
+    };
+    document.getElementById('player-prov-vidsrc').onclick = function () {
+      if (activeMovie) loadProviderStream(activeMovie, false, 'vidsrc');
+    };
+    document.getElementById('player-prev-ep-btn').onclick = function () {
+      if (activeMovie && activeMovie.type === 'tvshow' && activeEpisode > 1) {
+        activeEpisode -= 1;
+        loadProviderStream(activeMovie, false, activeProvider);
+      }
+    };
+    document.getElementById('player-next-ep-btn').onclick = function () {
+      if (activeMovie && activeMovie.type === 'tvshow') {
+        activeEpisode += 1;
+        loadProviderStream(activeMovie, false, activeProvider);
+      }
+    };
     playPauseBtn.onclick = togglePlayPause;
     document.getElementById('player-rew-btn').onclick = function () { seekBy(-15); };
     document.getElementById('player-fwd-btn').onclick = function () { seekBy(15); };

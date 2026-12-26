@@ -6,9 +6,141 @@
    */
   var currentProfileId = 1;
   var currentFilterType = '';
+  var currentProvider = 'hdplay4u';
+  var currentSeason = 1;
+  var currentEpisode = 1;
   var currentHeroMovie = null;
   var currentModalMovie = null;
   var searchTimer = null;
+
+  function loadSeasonEpisodes(tvId, seasonNumber, fallbackCount, movieObj) {
+    var epList = document.getElementById('modal-episode-list');
+    if (!epList) return;
+    epList.innerHTML = '';
+
+    var loadingMsg = document.createElement('div');
+    loadingMsg.className = 'episode-overview';
+    loadingMsg.appendChild(document.createTextNode('Loading episodes...'));
+    epList.appendChild(loadingMsg);
+
+    global.AppHttp.request(
+      'GET',
+      '/api/tv/' + encodeURIComponent(tvId) + '/season/' + encodeURIComponent(seasonNumber),
+      null,
+      function (err, data) {
+        epList.innerHTML = '';
+        var eps = (!err && data && data.episodes && data.episodes.length) ? data.episodes : [];
+        if (eps.length === 0) {
+          var count = fallbackCount || 10;
+          for (var j = 1; j <= count; j++) {
+            eps.push({ episodeNumber: j, name: 'Episode ' + j, overview: '', stillUrl: '' });
+          }
+        }
+
+        var fallbackThumb = (movieObj && (movieObj.backdropUrl || movieObj.posterUrl)) || '/assets/posters/default.svg';
+        currentEpisode = eps[0] ? eps[0].episodeNumber : 1;
+
+        for (var i = 0; i < eps.length; i++) {
+          (function (ep, idx) {
+            var item = document.createElement('div');
+            item.className = 'episode-item' + (idx === 0 ? ' is-active' : '');
+            item.setAttribute('tabindex', '0');
+            item.setAttribute('data-nav', 'episode-item');
+
+            var thumb = document.createElement('img');
+            thumb.className = 'episode-thumb';
+            thumb.loading = 'lazy';
+            thumb.decoding = 'async';
+            thumb.src = ep.stillUrl || fallbackThumb;
+            thumb.alt = ep.name;
+
+            var info = document.createElement('div');
+            info.className = 'episode-info';
+
+            var title = document.createElement('h4');
+            title.className = 'episode-title';
+            var label = ep.episodeNumber + '. ' + ep.name + (ep.runtime ? ' (' + ep.runtime + 'm)' : '');
+            title.appendChild(document.createTextNode(label));
+
+            var desc = document.createElement('p');
+            desc.className = 'episode-overview';
+            desc.appendChild(document.createTextNode(ep.overview || ''));
+
+            info.appendChild(title);
+            info.appendChild(desc);
+            item.appendChild(thumb);
+            item.appendChild(info);
+
+            item.onclick = function () {
+              currentEpisode = ep.episodeNumber;
+              var allItems = epList.querySelectorAll('.episode-item');
+              for (var k = 0; k < allItems.length; k++) {
+                global.AppUtil.removeClass(allItems[k], 'is-active');
+              }
+              global.AppUtil.addClass(item, 'is-active');
+              if (currentModalMovie) {
+                startPlayback(currentModalMovie, false);
+              }
+            };
+
+            epList.appendChild(item);
+          })(eps[i], i);
+        }
+      }
+    );
+  }
+
+  function setupEpisodePicker(movie) {
+    var picker = document.getElementById('modal-episode-picker');
+    var seasonSelect = document.getElementById('modal-season-select');
+    if (!picker || !seasonSelect) return;
+
+    if (movie.type !== 'tvshow') {
+      global.AppUtil.addClass(picker, 'is-hidden');
+      currentSeason = 1;
+      currentEpisode = 1;
+      return;
+    }
+
+    var seasons = (movie.seasons && movie.seasons.length)
+      ? movie.seasons
+      : [{ seasonNumber: 1, name: 'Season 1', episodeCount: 10 }];
+
+    seasonSelect.innerHTML = '';
+    for (var i = 0; i < seasons.length; i++) {
+      var opt = document.createElement('option');
+      opt.value = String(seasons[i].seasonNumber);
+      opt.setAttribute('data-count', String(seasons[i].episodeCount || 10));
+      opt.appendChild(document.createTextNode('S' + seasons[i].seasonNumber + ' — ' + seasons[i].name));
+      seasonSelect.appendChild(opt);
+    }
+
+    currentSeason = parseInt(seasonSelect.value, 10) || 1;
+    currentEpisode = 1;
+    global.AppUtil.removeClass(picker, 'is-hidden');
+    loadSeasonEpisodes(movie.id, currentSeason, seasons[0].episodeCount, movie);
+  }
+  function setProvider(provider) {
+    if (provider === 'bingebang') currentProvider = 'bingebang';
+    else if (provider === 'vidsrc') currentProvider = 'vidsrc';
+    else currentProvider = 'hdplay4u';
+
+    var hdBtn = document.getElementById('modal-prov-hdplay4u');
+    var bbBtn = document.getElementById('modal-prov-bingebang');
+    var vsBtn = document.getElementById('modal-prov-vidsrc');
+    if (hdBtn) {
+      if (currentProvider === 'hdplay4u') global.AppUtil.addClass(hdBtn, 'is-active');
+      else global.AppUtil.removeClass(hdBtn, 'is-active');
+    }
+    if (bbBtn) {
+      if (currentProvider === 'bingebang') global.AppUtil.addClass(bbBtn, 'is-active');
+      else global.AppUtil.removeClass(bbBtn, 'is-active');
+    }
+    if (vsBtn) {
+      if (currentProvider === 'vidsrc') global.AppUtil.addClass(vsBtn, 'is-active');
+      else global.AppUtil.removeClass(vsBtn, 'is-active');
+    }
+  }
 
   function setActiveNav(btnId) {
     var ids = ['btn-home', 'btn-movies', 'btn-tvshows'];
@@ -360,6 +492,8 @@
         if (m.cast && m.cast.length) credits.push('Cast: ' + m.cast.join(', '));
         document.getElementById('modal-credits').innerHTML = credits.join('  |  ');
 
+        setupEpisodePicker(m);
+
         var resumeBox = document.getElementById('modal-resume-info');
         var playBtn = document.getElementById('modal-play-btn');
         var restartBtn = document.getElementById('modal-restart-btn');
@@ -406,7 +540,7 @@
     global.AppPlayer.open(movie, currentProfileId, fromZero, function () {
       if (mainView) global.AppUtil.removeClass(mainView, 'is-hidden');
       if (topbar) global.AppUtil.removeClass(topbar, 'is-hidden');
-    });
+    }, currentProvider, currentSeason, currentEpisode);
   }
 
   function init() {
@@ -490,6 +624,27 @@
 
     document.getElementById('modal-close-btn').onclick = closeDetailModal;
     document.getElementById('modal-backdrop').onclick = closeDetailModal;
+
+    document.getElementById('modal-prov-hdplay4u').onclick = function () {
+      setProvider('hdplay4u');
+    };
+
+    document.getElementById('modal-prov-bingebang').onclick = function () {
+      setProvider('bingebang');
+    };
+
+    document.getElementById('modal-prov-vidsrc').onclick = function () {
+      setProvider('vidsrc');
+    };
+
+    document.getElementById('modal-season-select').onchange = function () {
+      currentSeason = parseInt(this.value, 10) || 1;
+      var selectedOpt = this.options[this.selectedIndex];
+      var count = selectedOpt ? parseInt(selectedOpt.getAttribute('data-count'), 10) : 10;
+      if (currentModalMovie) {
+        loadSeasonEpisodes(currentModalMovie.id, currentSeason, count, currentModalMovie);
+      }
+    };
 
     document.getElementById('modal-play-btn').onclick = function () {
       if (currentModalMovie) startPlayback(currentModalMovie, false);

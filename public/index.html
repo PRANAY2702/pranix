@@ -5,9 +5,13 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pranix Stream</title>
+  <link rel="dns-prefetch" href="https://hdplay4u.net">
+  <link rel="preconnect" href="https://hdplay4u.net" crossorigin>
   <link rel="dns-prefetch" href="https://bingeapi.st">
   <link rel="preconnect" href="https://bingeapi.st" crossorigin>
-  <link rel="stylesheet" href="/css/styles.css?v=17">
+  <link rel="dns-prefetch" href="https://vidsrc.sh">
+  <link rel="preconnect" href="https://vidsrc.sh" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css?v=22">
 </head>
 <body oncontextmenu="return false;">
   <!-- Top Navigation Bar -->
@@ -59,6 +63,19 @@
           <p id="modal-desc" class="modal-desc"></p>
           <p id="modal-credits" class="modal-credits"></p>
           <div id="modal-resume-info" class="modal-resume-info is-hidden"></div>
+          <div id="modal-episode-picker" class="modal-episode-picker is-hidden">
+            <div class="episode-picker-header">
+              <span class="provider-label">Episodes:</span>
+              <select id="modal-season-select" class="episode-select" aria-label="Select season" data-nav="modal-season"></select>
+            </div>
+            <div id="modal-episode-list" class="modal-episode-list"></div>
+          </div>
+          <div class="modal-provider-row">
+            <span class="provider-label">Player:</span>
+            <button type="button" id="modal-prov-hdplay4u" class="provider-btn is-active" data-nav="modal-prov-hdplay4u">HDPlay4U</button>
+            <button type="button" id="modal-prov-bingebang" class="provider-btn" data-nav="modal-prov-bingebang">BingeBang</button>
+            <button type="button" id="modal-prov-vidsrc" class="provider-btn" data-nav="modal-prov-vidsrc">VidSrc</button>
+          </div>
           <div class="modal-actions">
             <button type="button" id="modal-play-btn" class="btn-primary" data-nav="modal-play">Play</button>
             <button type="button" id="modal-restart-btn" class="btn-secondary is-hidden" data-nav="modal-restart">Start Over</button>
@@ -85,6 +102,15 @@
       <div class="player-top-bar">
         <button type="button" id="player-back-btn" class="btn-secondary" data-nav="player-back">&larr; Back</button>
         <span id="player-title" class="player-title"></span>
+        <div class="player-provider-switch">
+          <span id="player-episode-controls" class="player-episode-controls is-hidden">
+            <button type="button" id="player-prev-ep-btn" class="provider-btn" data-nav="player-prev-ep">&lsaquo; Prev Ep</button>
+            <button type="button" id="player-next-ep-btn" class="provider-btn" data-nav="player-next-ep">Next Ep &rsaquo;</button>
+          </span>
+          <button type="button" id="player-prov-hdplay4u" class="provider-btn is-active" data-nav="player-prov-hdplay4u">HDPlay4U</button>
+          <button type="button" id="player-prov-bingebang" class="provider-btn" data-nav="player-prov-bingebang">BingeBang</button>
+          <button type="button" id="player-prov-vidsrc" class="provider-btn" data-nav="player-prov-vidsrc">VidSrc</button>
+        </div>
       </div>
       <div class="player-bottom-bar">
         <div id="player-progress-wrap" class="player-progress-wrap" tabindex="0" data-nav="player-scrub" aria-label="Seek timeline">
@@ -101,10 +127,10 @@
   </div>
 
   <!-- Strict ES5 Scripts -->
-  <script src="/js/polyfills.js?v=17"></script>
-  <script src="/js/nav.js?v=17"></script>
-  <script src="/js/player.js?v=17"></script>
-  <script src="/js/app.js?v=17"></script>
+  <script src="/js/polyfills.js?v=22"></script>
+  <script src="/js/nav.js?v=22"></script>
+  <script src="/js/player.js?v=22"></script>
+  <script src="/js/app.js?v=22"></script>
 </body>
 </html>
 

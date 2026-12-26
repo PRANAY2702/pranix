@@ -2,13 +2,32 @@
 
 const config = require('../config');
 
+function buildHdPlayEmbedUrl(imdbId) {
+  if (!imdbId) return '';
+  return 'https://hdplay4u.net/' + encodeURIComponent(imdbId);
+}
+
 function buildBingeEmbedUrl(tmdbId, mediaType, season, episode) {
+  if (!tmdbId) return '';
   if (mediaType === 'tvshow') {
     const s = season || 1;
     const e = episode || 1;
     return 'https://bingeapi.st/embed/tv/' + encodeURIComponent(tmdbId) + '/' + s + '/' + e + '?autoplay=1&episodes=1&next=1&color=e50914';
   }
   return 'https://bingeapi.st/embed/movie/' + encodeURIComponent(tmdbId) + '?autoplay=1&color=e50914';
+}
+
+function buildVidSrcEmbedUrl(imdbId, mediaType, season, episode, tmdbId) {
+  const id = imdbId || tmdbId;
+  if (!id) return '';
+  const base = config.vidsrcBaseUrl || 'https://vidsrc.sh';
+  if (mediaType === 'tvshow') {
+    if (season && episode) {
+      return base + '/embed/tv/' + encodeURIComponent(id) + '/' + season + '/' + episode + '?autonext=1&ds_lang=en';
+    }
+    return base + '/embed/tv/' + encodeURIComponent(id) + '?autonext=1&ds_lang=en';
+  }
+  return base + '/embed/movie/' + encodeURIComponent(id) + '?autoplay=1&ds_lang=en';
 }
 
 /**
@@ -44,10 +63,25 @@ function normalizeTmdbItem(raw, forcedMediaType, genreMap, imageBaseUrl) {
   const dateStr = raw.release_date || raw.first_air_date || '';
   const year = dateStr ? (parseInt(String(dateStr).slice(0, 4), 10) || 0) : 0;
   const runtimeMins = raw.runtime || (Array.isArray(raw.episode_run_time) && raw.episode_run_time[0]) || 0;
+  const imdbId = raw.imdb_id || (raw.external_ids && raw.external_ids.imdb_id) || '';
+
+  let seasons = [];
+  if (mediaType === 'tvshow' && Array.isArray(raw.seasons)) {
+    seasons = raw.seasons
+      .filter(function (s) { return Number(s.season_number) >= 1; })
+      .map(function (s) {
+        return {
+          seasonNumber: Number(s.season_number),
+          name: String(s.name || ('Season ' + s.season_number)),
+          episodeCount: Number(s.episode_count) || 1
+        };
+      });
+  }
 
   return {
     id: (mediaType === 'tvshow' ? 'tv-' : 'movie-') + tmdbId,
     tmdbId: tmdbId,
+    imdbId: imdbId,
     title: String(raw.title || raw.name || 'Untitled'),
     description: String(raw.overview || ''),
     year: year,
@@ -56,11 +90,12 @@ function normalizeTmdbItem(raw, forcedMediaType, genreMap, imageBaseUrl) {
     tags: [],
     cast: cast,
     director: director,
+    seasons: seasons,
     posterUrl: raw.poster_path ? (imgBase + '/w342' + raw.poster_path) : '/assets/posters/default.svg',
     backdropUrl: raw.backdrop_path
       ? (imgBase + '/w780' + raw.backdrop_path)
       : (raw.poster_path ? (imgBase + '/w500' + raw.poster_path) : '/assets/posters/default.svg'),
-    streamUrl: buildBingeEmbedUrl(tmdbId, mediaType, 1, 1),
+    streamUrl: buildHdPlayEmbedUrl(imdbId),
     streamType: 'embed',
     type: mediaType,
     rating: Number(raw.vote_average || 0)
@@ -176,7 +211,7 @@ function createCatalogAdapter(options) {
 
     const genreMap = await getTmdbGenreMap();
     const detail = await fetchTmdbJson(
-      '/' + tmdbType + '/' + encodeURIComponent(rawId) + '?append_to_response=credits&language=en-US'
+      '/' + tmdbType + '/' + encodeURIComponent(rawId) + '?append_to_response=credits,external_ids&language=en-US'
     );
     return normalizeTmdbItem(detail, tmdbType, genreMap, tmdbOpts.imageBaseUrl);
   }
@@ -199,17 +234,45 @@ function createCatalogAdapter(options) {
     });
   }
 
+  async function getTvSeasonEpisodes(tvId, seasonNumber) {
+    const rawId = String(tvId).indexOf('tv-') === 0 ? String(tvId).slice(3) : String(tvId);
+    const sNum = parseInt(seasonNumber, 10) || 1;
+    const data = await fetchTmdbJson(
+      '/tv/' + encodeURIComponent(rawId) + '/season/' + sNum + '?language=en-US'
+    );
+    const episodes = Array.isArray(data.episodes)
+      ? data.episodes.map(function (ep) {
+          return {
+            episodeNumber: Number(ep.episode_number),
+            name: String(ep.name || ('Episode ' + ep.episode_number)),
+            overview: String(ep.overview || ''),
+            runtime: Number(ep.runtime) || 0,
+            stillUrl: ep.still_path ? (tmdbOpts.imageBaseUrl + '/w300' + ep.still_path) : ''
+          };
+        })
+      : [];
+    return {
+      seasonNumber: sNum,
+      episodes: episodes
+    };
+  }
+
   return {
     getMovies: getMovies,
     getMovieById: getMovieById,
+    getTvSeasonEpisodes: getTvSeasonEpisodes,
     searchMovies: searchMovies,
     normalizeTmdbItem: normalizeTmdbItem,
-    buildBingeEmbedUrl: buildBingeEmbedUrl
+    buildHdPlayEmbedUrl: buildHdPlayEmbedUrl,
+    buildBingeEmbedUrl: buildBingeEmbedUrl,
+    buildVidSrcEmbedUrl: buildVidSrcEmbedUrl
   };
 }
 
 module.exports = {
   createCatalogAdapter: createCatalogAdapter,
   normalizeTmdbItem: normalizeTmdbItem,
-  buildBingeEmbedUrl: buildBingeEmbedUrl
+  buildHdPlayEmbedUrl: buildHdPlayEmbedUrl,
+  buildBingeEmbedUrl: buildBingeEmbedUrl,
+  buildVidSrcEmbedUrl: buildVidSrcEmbedUrl
 };

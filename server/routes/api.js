@@ -5,6 +5,11 @@ const {
   buildHomeRecommendations,
   getSimilarMovies
 } = require('../services/recommendationEngine');
+const {
+  buildHdPlayEmbedUrl,
+  buildBingeEmbedUrl,
+  buildVidSrcEmbedUrl
+} = require('../services/catalogAdapter');
 
 function parseBodySafely(req) {
   if (req.body && typeof req.body === 'object') {
@@ -160,16 +165,47 @@ function createApiRouter(deps) {
     }
   });
 
+  // TV season episode list
+  router.get('/tv/:id/season/:season', async function (req, res) {
+    try {
+      const result = await catalog.getTvSeasonEpisodes(req.params.id, req.params.season);
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // On-demand stream URL resolution (keeps streamUrl out of catalog/search responses)
   router.get('/play/:id', async function (req, res) {
     try {
       const movie = await catalog.getMovieById(req.params.id);
-      if (!movie || !movie.streamUrl) {
-        return res.status(404).json({ error: 'Stream not found' });
+      if (!movie) {
+        return res.status(404).json({ error: 'Movie not found' });
+      }
+      const provider = String(req.query.provider || 'hdplay4u').toLowerCase();
+      const season = parseInt(req.query.season, 10) || 0;
+      const episode = parseInt(req.query.episode, 10) || 0;
+      let streamUrl = '';
+      let activeProvider = provider;
+
+      if (provider === 'bingebang' || provider === 'bingeapi') {
+        activeProvider = 'bingebang';
+        streamUrl = buildBingeEmbedUrl(movie.tmdbId, movie.type, season || 1, episode || 1);
+      } else if (provider === 'vidsrc') {
+        activeProvider = 'vidsrc';
+        streamUrl = buildVidSrcEmbedUrl(movie.imdbId, movie.type, season, episode, movie.tmdbId);
+      } else {
+        activeProvider = 'hdplay4u';
+        streamUrl = buildHdPlayEmbedUrl(movie.imdbId);
+      }
+
+      if (!streamUrl) {
+        return res.status(404).json({ error: 'Stream not available for this provider' });
       }
       res.json({
-        streamUrl: movie.streamUrl,
-        streamType: movie.streamType
+        streamUrl: streamUrl,
+        streamType: movie.streamType || 'embed',
+        provider: activeProvider
       });
     } catch (err) {
       res.status(500).json({ error: err.message });

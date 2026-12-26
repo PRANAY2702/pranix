@@ -548,6 +548,133 @@ select:focus,
   margin-top: 10px;
 }
 
+.modal-provider-row {
+  margin: 10px 0 6px 0;
+}
+
+.modal-episode-picker {
+  margin: 12px 0 10px 0;
+}
+
+.episode-picker-header {
+  margin-bottom: 8px;
+}
+
+.modal-episode-list {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #2b2b2b;
+  border-radius: 4px;
+  background-color: #121212;
+  padding: 6px;
+}
+
+.episode-item {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 8px;
+  margin-bottom: 6px;
+  background-color: #1c1c1c;
+  border: 1px solid #2c2c2c;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.episode-item:last-child {
+  margin-bottom: 0;
+}
+
+.episode-item:hover,
+.episode-item.is-focused,
+.episode-item.is-active {
+  background-color: #292929;
+  border-color: #ffffff;
+}
+
+.episode-thumb {
+  float: left;
+  width: 128px;
+  height: 72px;
+  object-fit: cover;
+  background-color: #0d0d0d;
+  border-radius: 3px;
+  margin-right: 12px;
+}
+
+.episode-info {
+  overflow: hidden;
+}
+
+.episode-title {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.episode-overview {
+  margin: 0;
+  font-size: 12px;
+  color: #b3b3b3;
+  max-height: 34px;
+  overflow: hidden;
+}
+
+.episode-select {
+  display: inline-block;
+  padding: 6px 10px;
+  background-color: #262626;
+  color: #ffffff;
+  border: 1px solid #444444;
+  font-size: 13px;
+  border-radius: 3px;
+  margin-right: 8px;
+  margin-bottom: 4px;
+  max-width: 240px;
+  vertical-align: middle;
+}
+
+.player-episode-controls {
+  display: inline-block;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+.provider-label {
+  display: inline-block;
+  font-size: 13px;
+  color: #b3b3b3;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.provider-btn {
+  display: inline-block;
+  background-color: #262626;
+  color: #cccccc;
+  border: 1px solid #444444;
+  padding: 6px 12px;
+  margin-right: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.provider-btn.is-active {
+  background-color: #e50914;
+  border-color: #e50914;
+  color: #ffffff;
+}
+
+.player-provider-switch {
+  float: right;
+  padding-top: 4px;
+}
+
 .modal-similar-wrap {
   margin-top: 24px;
   padding-top: 18px;

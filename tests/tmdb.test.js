@@ -4,11 +4,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeTmdbItem } = require('../server/services/catalogAdapter');
 
-test('tmdb: normalizes movie and TV items with BingeAPI embed URLs', function () {
+test('tmdb: normalizes movie and TV items with hdplay4u.net IMDb embed URLs', function () {
   const genreMap = { 28: 'Action', 878: 'Sci-Fi', 18: 'Drama' };
 
   const movie = normalizeTmdbItem({
     id: 27205,
+    imdb_id: 'tt1375666',
     title: 'Inception',
     overview: 'Dream heist.',
     release_date: '2010-07-16',
@@ -21,12 +22,13 @@ test('tmdb: normalizes movie and TV items with BingeAPI embed URLs', function ()
   assert.equal(movie.id, 'movie-27205');
   assert.equal(movie.type, 'movie');
   assert.equal(movie.streamType, 'embed');
-  assert.ok(movie.streamUrl.indexOf('https://bingeapi.st/embed/movie/27205') === 0);
+  assert.equal(movie.streamUrl, 'https://hdplay4u.net/tt1375666');
   assert.deepEqual(movie.genres, ['Action', 'Sci-Fi']);
   assert.equal(movie.posterUrl, 'https://image.tmdb.org/t/p/w342/poster.jpg');
 
   const tv = normalizeTmdbItem({
     id: 1396,
+    external_ids: { imdb_id: 'tt0903747' },
     name: 'Breaking Bad',
     overview: 'Chemistry teacher.',
     first_air_date: '2008-01-20',
@@ -37,6 +39,5 @@ test('tmdb: normalizes movie and TV items with BingeAPI embed URLs', function ()
 
   assert.equal(tv.id, 'tv-1396');
   assert.equal(tv.type, 'tvshow');
-  assert.ok(tv.streamUrl.indexOf('https://bingeapi.st/embed/tv/1396/1/1') === 0);
+  assert.equal(tv.streamUrl, 'https://hdplay4u.net/tt0903747');
 });
-
