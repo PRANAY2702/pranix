@@ -165,16 +165,6 @@ function createApiRouter(deps) {
     }
   });
 
-  // TV season episode list
-  router.get('/tv/:id/season/:season', async function (req, res) {
-    try {
-      const result = await catalog.getTvSeasonEpisodes(req.params.id, req.params.season);
-      res.json(result);
-    } catch (err) {
-      res.status(500).json({ error: err.message });
-    }
-  });
-
   // On-demand stream URL resolution (keeps streamUrl out of catalog/search responses)
   router.get('/play/:id', async function (req, res) {
     try {

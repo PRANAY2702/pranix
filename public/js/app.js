@@ -11,6 +11,8 @@
   var currentEpisode = 1;
   var currentHeroMovie = null;
   var currentModalMovie = null;
+  var lastHomeData = null;
+  var lastScrollY = 0;
   var searchTimer = null;
 
   function loadSeasonEpisodes(tvId, seasonNumber, fallbackCount, movieObj) {
@@ -400,6 +402,20 @@
     }
   }
 
+  function renderHomeData(data) {
+    if (!data) return;
+    var serverRows = data.rows || [];
+    var rows = [];
+    for (var r = 0; r < serverRows.length; r++) {
+      if (serverRows[r].id === 'continue-watching' || serverRows[r].id === 'because-you-watched') {
+        continue;
+      }
+      rows.push(serverRows[r]);
+    }
+    renderHero(data.hero);
+    renderRows(rows);
+  }
+
   function loadHome() {
     global.AppUtil.addClass(document.getElementById('search-status'), 'is-hidden');
     global.AppUtil.removeClass(document.getElementById('hero-banner'), 'is-hidden');
@@ -419,17 +435,8 @@
         return;
       }
 
-      var serverRows = data.rows || [];
-      var rows = [];
-      for (var r = 0; r < serverRows.length; r++) {
-        if (serverRows[r].id === 'continue-watching' || serverRows[r].id === 'because-you-watched') {
-          continue;
-        }
-        rows.push(serverRows[r]);
-      }
-
-      renderHero(data.hero);
-      renderRows(rows);
+      lastHomeData = data;
+      renderHomeData(data);
     });
   }
 
@@ -534,12 +541,34 @@
   function startPlayback(movie, fromZero) {
     var mainView = document.getElementById('main-view');
     var topbar = document.getElementById('topbar');
+    var rowsEl = document.getElementById('rows-container');
+    var banner = document.getElementById('hero-banner');
+    var simList = document.getElementById('modal-similar-list');
+    var isSearchActive = document.getElementById('search-input').value.trim().length > 0;
+
+    lastScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
     closeDetailModal();
+
+    // Free decoded poster bitmaps from TV RAM while keeping lightweight JSON in memory
+    if (!isSearchActive && lastHomeData) {
+      if (rowsEl) rowsEl.innerHTML = '';
+      if (banner) banner.style.backgroundImage = 'none';
+      if (simList) simList.innerHTML = '';
+      rowArrowUpdaters = [];
+    }
+
     if (mainView) global.AppUtil.addClass(mainView, 'is-hidden');
     if (topbar) global.AppUtil.addClass(topbar, 'is-hidden');
+
     global.AppPlayer.open(movie, currentProfileId, fromZero, function () {
       if (mainView) global.AppUtil.removeClass(mainView, 'is-hidden');
       if (topbar) global.AppUtil.removeClass(topbar, 'is-hidden');
+      if (!isSearchActive && lastHomeData) {
+        renderHomeData(lastHomeData);
+        setTimeout(function () {
+          window.scrollTo(0, lastScrollY);
+        }, 0);
+      }
     }, currentProvider, currentSeason, currentEpisode);
   }
 
