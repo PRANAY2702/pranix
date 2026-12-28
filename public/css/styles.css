@@ -716,11 +716,30 @@ select:focus,
 }
 
 .embed-element {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  height: 100%;
+  height: 92%;
+  height: -webkit-calc(100% - 64px);
+  height: calc(100% - 64px);
   border: 0;
   background-color: #000000;
-  padding-top: 68px;
+}
+
+.player-overlay.is-embed-mode .player-osd {
+  bottom: auto;
+  height: 64px;
+  background-color: #0b0b0b;
+  border-bottom: 1px solid #222222;
+}
+
+.player-overlay.is-embed-mode .player-top-bar {
+  padding: 12px 24px;
+  background-image: none;
+  background-color: #0b0b0b;
 }
 
 .player-toast {

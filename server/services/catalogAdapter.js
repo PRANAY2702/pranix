@@ -107,6 +107,7 @@ function createCatalogAdapter(options) {
   let cachedMovies = null;
   let cacheExpiresAt = 0;
   let cachedGenreMap = null;
+  const cachedDetails = Object.create(null);
 
   async function fetchTmdbJson(endpointPath) {
     const key = tmdbOpts.apiKey;
@@ -199,6 +200,12 @@ function createCatalogAdapter(options) {
 
   async function getMovieById(movieId) {
     const targetId = String(movieId);
+    const now = Date.now();
+    const cached = cachedDetails[targetId];
+    if (cached && now < cached.expiresAt) {
+      return cached.item;
+    }
+
     let tmdbType = 'movie';
     let rawId = targetId;
     if (targetId.indexOf('tv-') === 0) {
@@ -213,7 +220,12 @@ function createCatalogAdapter(options) {
     const detail = await fetchTmdbJson(
       '/' + tmdbType + '/' + encodeURIComponent(rawId) + '?append_to_response=credits,external_ids&language=en-US'
     );
-    return normalizeTmdbItem(detail, tmdbType, genreMap, tmdbOpts.imageBaseUrl);
+    const normalized = normalizeTmdbItem(detail, tmdbType, genreMap, tmdbOpts.imageBaseUrl);
+    cachedDetails[targetId] = {
+      item: normalized,
+      expiresAt: now + (tmdbOpts.cacheTtlMs || 300000)
+    };
+    return normalized;
   }
 
   async function searchMovies(query) {

@@ -164,9 +164,16 @@
     if (isEmbedMode && embedEl) {
       embedElapsedSeconds = resumeAt;
       embedDurationSeconds = movie.duration || 0;
+      global.AppUtil.addClass(overlayEl, 'is-embed-mode');
       global.AppUtil.addClass(videoEl, 'is-hidden');
       global.AppUtil.addClass(bottomBarEl, 'is-hidden');
       global.AppUtil.removeClass(embedEl, 'is-hidden');
+
+      var openTabBtn = document.getElementById('player-open-tab-btn');
+      if (openTabBtn) {
+        openTabBtn.href = streamUrl;
+        global.AppUtil.removeClass(openTabBtn, 'is-hidden');
+      }
 
       embedEl.src = streamUrl;
 
@@ -176,6 +183,9 @@
       return;
     }
 
+    global.AppUtil.removeClass(overlayEl, 'is-embed-mode');
+    var openTabBtnHide = document.getElementById('player-open-tab-btn');
+    if (openTabBtnHide) global.AppUtil.addClass(openTabBtnHide, 'is-hidden');
     global.AppUtil.addClass(embedEl, 'is-hidden');
     global.AppUtil.removeClass(videoEl, 'is-hidden');
     global.AppUtil.removeClass(bottomBarEl, 'is-hidden');
@@ -286,6 +296,7 @@
 
     isEmbedMode = false;
     activeMovie = null;
+    global.AppUtil.removeClass(overlayEl, 'is-embed-mode');
     global.AppUtil.addClass(overlayEl, 'is-hidden');
 
     if (onCloseCallback) {
