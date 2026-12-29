@@ -122,16 +122,22 @@
     loadSeasonEpisodes(movie.id, currentSeason, seasons[0].episodeCount, movie);
   }
   function setProvider(provider) {
-    if (provider === 'bingebang') currentProvider = 'bingebang';
+    if (provider === 'vidrift') currentProvider = 'vidrift';
+    else if (provider === 'bingebang') currentProvider = 'bingebang';
     else if (provider === 'vidsrc') currentProvider = 'vidsrc';
     else currentProvider = 'hdplay4u';
 
     var hdBtn = document.getElementById('modal-prov-hdplay4u');
+    var vrBtn = document.getElementById('modal-prov-vidrift');
     var bbBtn = document.getElementById('modal-prov-bingebang');
     var vsBtn = document.getElementById('modal-prov-vidsrc');
     if (hdBtn) {
       if (currentProvider === 'hdplay4u') global.AppUtil.addClass(hdBtn, 'is-active');
       else global.AppUtil.removeClass(hdBtn, 'is-active');
+    }
+    if (vrBtn) {
+      if (currentProvider === 'vidrift') global.AppUtil.addClass(vrBtn, 'is-active');
+      else global.AppUtil.removeClass(vrBtn, 'is-active');
     }
     if (bbBtn) {
       if (currentProvider === 'bingebang') global.AppUtil.addClass(bbBtn, 'is-active');
@@ -684,6 +690,10 @@
 
     document.getElementById('modal-prov-hdplay4u').onclick = function () {
       setProvider('hdplay4u');
+    };
+
+    document.getElementById('modal-prov-vidrift').onclick = function () {
+      setProvider('vidrift');
     };
 
     document.getElementById('modal-prov-bingebang').onclick = function () {

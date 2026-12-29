@@ -7,6 +7,16 @@ function buildHdPlayEmbedUrl(imdbId) {
   return 'https://hdplay4u.net/' + encodeURIComponent(imdbId);
 }
 
+function buildVidRiftEmbedUrl(tmdbId, mediaType, season, episode) {
+  if (!tmdbId) return '';
+  if (mediaType === 'tvshow') {
+    const s = season || 1;
+    const e = episode || 1;
+    return 'https://embed.vidrift.net/embed/tv/' + encodeURIComponent(tmdbId) + '/' + s + '/' + e;
+  }
+  return 'https://embed.vidrift.net/embed/movie/' + encodeURIComponent(tmdbId);
+}
+
 function buildBingeEmbedUrl(tmdbId, mediaType, season, episode) {
   if (!tmdbId) return '';
   if (mediaType === 'tvshow') {
@@ -275,6 +285,7 @@ function createCatalogAdapter(options) {
     searchMovies: searchMovies,
     normalizeTmdbItem: normalizeTmdbItem,
     buildHdPlayEmbedUrl: buildHdPlayEmbedUrl,
+    buildVidRiftEmbedUrl: buildVidRiftEmbedUrl,
     buildBingeEmbedUrl: buildBingeEmbedUrl,
     buildVidSrcEmbedUrl: buildVidSrcEmbedUrl
   };
@@ -284,6 +295,7 @@ module.exports = {
   createCatalogAdapter: createCatalogAdapter,
   normalizeTmdbItem: normalizeTmdbItem,
   buildHdPlayEmbedUrl: buildHdPlayEmbedUrl,
+  buildVidRiftEmbedUrl: buildVidRiftEmbedUrl,
   buildBingeEmbedUrl: buildBingeEmbedUrl,
   buildVidSrcEmbedUrl: buildVidSrcEmbedUrl
 };

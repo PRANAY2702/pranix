@@ -7,6 +7,7 @@ const {
 } = require('../services/recommendationEngine');
 const {
   buildHdPlayEmbedUrl,
+  buildVidRiftEmbedUrl,
   buildBingeEmbedUrl,
   buildVidSrcEmbedUrl
 } = require('../services/catalogAdapter');
@@ -191,7 +192,10 @@ function createApiRouter(deps) {
       let streamUrl = '';
       let activeProvider = provider;
 
-      if (provider === 'bingebang' || provider === 'bingeapi') {
+      if (provider === 'vidrift') {
+        activeProvider = 'vidrift';
+        streamUrl = buildVidRiftEmbedUrl(movie.tmdbId, movie.type, season, episode);
+      } else if (provider === 'bingebang' || provider === 'bingeapi') {
         activeProvider = 'bingebang';
         streamUrl = buildBingeEmbedUrl(movie.tmdbId, movie.type, season, episode);
       } else if (provider === 'vidsrc') {

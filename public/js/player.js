@@ -155,7 +155,7 @@
     }
 
     isEmbedMode = streamType === 'embed' ||
-      (streamUrl && (streamUrl.indexOf('hdplay4u.') !== -1 || streamUrl.indexOf('bingeapi.') !== -1 || streamUrl.indexOf('vidsrc.') !== -1));
+      (streamUrl && (streamUrl.indexOf('hdplay4u.') !== -1 || streamUrl.indexOf('vidrift.') !== -1 || streamUrl.indexOf('bingeapi.') !== -1 || streamUrl.indexOf('vidsrc.') !== -1));
 
     if (isEmbedMode && embedEl) {
       global.AppUtil.addClass(overlayEl, 'is-embed-mode');
@@ -185,11 +185,16 @@
 
   function updateProviderButtons(provider) {
     var hdBtn = document.getElementById('player-prov-hdplay4u');
+    var vrBtn = document.getElementById('player-prov-vidrift');
     var bbBtn = document.getElementById('player-prov-bingebang');
     var vsBtn = document.getElementById('player-prov-vidsrc');
     if (hdBtn) {
       if (provider === 'hdplay4u') global.AppUtil.addClass(hdBtn, 'is-active');
       else global.AppUtil.removeClass(hdBtn, 'is-active');
+    }
+    if (vrBtn) {
+      if (provider === 'vidrift') global.AppUtil.addClass(vrBtn, 'is-active');
+      else global.AppUtil.removeClass(vrBtn, 'is-active');
     }
     if (bbBtn) {
       if (provider === 'bingebang') global.AppUtil.addClass(bbBtn, 'is-active');
@@ -350,6 +355,9 @@
     document.getElementById('player-back-btn').onclick = close;
     document.getElementById('player-prov-hdplay4u').onclick = function () {
       if (activeMovie) loadProviderStream(activeMovie, false, 'hdplay4u');
+    };
+    document.getElementById('player-prov-vidrift').onclick = function () {
+      if (activeMovie) loadProviderStream(activeMovie, false, 'vidrift');
     };
     document.getElementById('player-prov-bingebang').onclick = function () {
       if (activeMovie) loadProviderStream(activeMovie, false, 'bingebang');

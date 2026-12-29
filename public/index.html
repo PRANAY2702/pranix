@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pranix Stream</title>
   <link rel="dns-prefetch" href="https://hdplay4u.net">
+  <link rel="dns-prefetch" href="https://embed.vidrift.net">
   <link rel="dns-prefetch" href="https://bingeapi.st">
   <link rel="dns-prefetch" href="https://vidsrc.sh">
-  <link rel="stylesheet" href="/css/styles.css?v=29">
+  <link rel="stylesheet" href="/css/styles.css?v=31">
 </head>
 <body oncontextmenu="return false;">
   <!-- Top Navigation Bar -->
@@ -70,6 +71,7 @@
           <div class="modal-provider-row">
             <span class="provider-label">Player:</span>
             <button type="button" id="modal-prov-hdplay4u" class="provider-btn is-active" data-nav="modal-prov-hdplay4u">HDPlay4U</button>
+            <button type="button" id="modal-prov-vidrift" class="provider-btn" data-nav="modal-prov-vidrift">VidRift</button>
             <button type="button" id="modal-prov-bingebang" class="provider-btn" data-nav="modal-prov-bingebang">BingeBang</button>
             <button type="button" id="modal-prov-vidsrc" class="provider-btn" data-nav="modal-prov-vidsrc">VidSrc</button>
           </div>
@@ -91,7 +93,7 @@
   <!-- Fullscreen Video Player Overlay -->
   <div id="player-overlay" class="player-overlay is-hidden">
     <video id="video-element" class="video-element" playsinline webkit-playsinline oncontextmenu="return false;"></video>
-    <iframe id="embed-element" class="embed-element is-hidden" frameborder="0" referrerpolicy="origin" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
+    <iframe id="embed-element" class="embed-element is-hidden" frameborder="0" referrerpolicy="origin" allow="encrypted-media; autoplay *; fullscreen *; picture-in-picture" allowfullscreen></iframe>
 
     <div id="player-toast" class="player-toast is-hidden"></div>
 
@@ -105,6 +107,7 @@
             <button type="button" id="player-next-ep-btn" class="provider-btn" data-nav="player-next-ep">Next Ep &rsaquo;</button>
           </span>
           <button type="button" id="player-prov-hdplay4u" class="provider-btn is-active" data-nav="player-prov-hdplay4u">HDPlay4U</button>
+          <button type="button" id="player-prov-vidrift" class="provider-btn" data-nav="player-prov-vidrift">VidRift</button>
           <button type="button" id="player-prov-bingebang" class="provider-btn" data-nav="player-prov-bingebang">BingeBang</button>
           <button type="button" id="player-prov-vidsrc" class="provider-btn" data-nav="player-prov-vidsrc">VidSrc</button>
         </div>
@@ -124,10 +127,10 @@
   </div>
 
   <!-- Strict ES5 Scripts -->
-  <script src="/js/polyfills.js?v=29"></script>
-  <script src="/js/nav.js?v=29"></script>
-  <script src="/js/player.js?v=29"></script>
-  <script src="/js/app.js?v=29"></script>
+  <script src="/js/polyfills.js?v=31"></script>
+  <script src="/js/nav.js?v=31"></script>
+  <script src="/js/player.js?v=31"></script>
+  <script src="/js/app.js?v=31"></script>
 </body>
 </html>
 
