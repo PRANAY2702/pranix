@@ -26,14 +26,10 @@
   var activeSeason = 1;
   var activeEpisode = 1;
   var isEmbedMode = false;
-  var embedElapsedSeconds = 0;
-  var embedDurationSeconds = 0;
   var hlsInstance = null;
   var hlsScriptLoading = false;
-  var syncTimer = null;
   var toastTimer = null;
   var osdTimer = null;
-  var lastSyncedTime = -1;
   var onCloseCallback = null;
 
   function wakeOsd() {
@@ -162,41 +158,19 @@
       (streamUrl && (streamUrl.indexOf('hdplay4u.') !== -1 || streamUrl.indexOf('bingeapi.') !== -1 || streamUrl.indexOf('vidsrc.') !== -1));
 
     if (isEmbedMode && embedEl) {
-      embedElapsedSeconds = resumeAt;
-      embedDurationSeconds = movie.duration || 0;
       global.AppUtil.addClass(overlayEl, 'is-embed-mode');
       global.AppUtil.addClass(videoEl, 'is-hidden');
       global.AppUtil.addClass(bottomBarEl, 'is-hidden');
       global.AppUtil.removeClass(embedEl, 'is-hidden');
 
-      var openTabBtn = document.getElementById('player-open-tab-btn');
-      if (openTabBtn) {
-        openTabBtn.href = streamUrl;
-        openTabBtn.onclick = function () {
-          if (activeProvider === 'vidsrc' && embedElapsedSeconds >= 10) {
-            openTabBtn.href = withStartAt(streamUrl, embedElapsedSeconds);
-          }
-        };
-        global.AppUtil.removeClass(openTabBtn, 'is-hidden');
-      }
-      var reloadBtn = document.getElementById('player-reload-btn');
-      if (reloadBtn) {
-        global.AppUtil.removeClass(reloadBtn, 'is-hidden');
-      }
-
       embedEl.src = streamUrl;
 
       var backBtn = document.getElementById('player-back-btn');
       if (backBtn) global.AppNav.setFocus(backBtn);
-      wakeOsd();
       return;
     }
 
     global.AppUtil.removeClass(overlayEl, 'is-embed-mode');
-    var openTabBtnHide = document.getElementById('player-open-tab-btn');
-    if (openTabBtnHide) global.AppUtil.addClass(openTabBtnHide, 'is-hidden');
-    var reloadBtnHide = document.getElementById('player-reload-btn');
-    if (reloadBtnHide) global.AppUtil.addClass(reloadBtnHide, 'is-hidden');
     global.AppUtil.addClass(embedEl, 'is-hidden');
     global.AppUtil.removeClass(videoEl, 'is-hidden');
     global.AppUtil.removeClass(bottomBarEl, 'is-hidden');
@@ -262,7 +236,6 @@
     activeSeason = parseInt(season, 10) || 1;
     activeEpisode = parseInt(episode, 10) || 1;
     onCloseCallback = onClose || null;
-    lastSyncedTime = -1;
 
     var epControls = document.getElementById('player-episode-controls');
     if (epControls) {
@@ -273,7 +246,10 @@
     updatePlayerTitle();
     global.AppUtil.removeClass(overlayEl, 'is-hidden');
 
-    if (movie.streamUrl && !provider) {
+    if (movie.streamUrl && (!provider || movie._resolvedProvider === provider)) {
+      activeProvider = provider || activeProvider;
+      updateProviderButtons(activeProvider);
+      updatePlayerTitle();
       startWithStream(movie, startFromZero, movie.streamUrl, movie.streamType);
       return;
     }
@@ -283,13 +259,6 @@
 
   function close() {
     if (!activeMovie) return;
-    var wasEnded = !isEmbedMode && videoEl && videoEl.ended;
-    syncTimeline(wasEnded ? 'complete' : 'pause', false);
-
-    if (syncTimer) {
-      clearInterval(syncTimer);
-      syncTimer = null;
-    }
     destroyHls();
 
     if (embedEl) {
@@ -359,51 +328,6 @@
     }
   }
 
-  function withStartAt(url, seconds) {
-    if (!url || !seconds || seconds < 10) return url;
-    var clean = url.replace(/([?&])startAt=[^&]*/g, '$1').replace(/[?&]$/, '');
-    var sep = clean.indexOf('?') === -1 ? '?' : '&';
-    return clean + sep + 'startAt=' + Math.floor(seconds);
-  }
-
-  function handleEmbedMessage(evt) {
-    if (!isEmbedMode || !activeMovie) return;
-    var origin = (evt && evt.origin) ? evt.origin : '';
-    if (origin.indexOf('bingeapi') === -1 && origin.indexOf('vidsrc') === -1) return;
-
-    var data = evt.data;
-    if (typeof data === 'string') {
-      try {
-        data = JSON.parse(data);
-      } catch (_e) {
-        return;
-      }
-    }
-    if (!data || typeof data !== 'object') return;
-
-    // VidSrc PLAYER_EVENT format
-    if (data.type === 'PLAYER_EVENT' && data.data) {
-      var pData = data.data;
-      if (typeof pData.player_progress === 'number') {
-        embedElapsedSeconds = Math.floor(pData.player_progress);
-      }
-      if (typeof pData.player_duration === 'number' && pData.player_duration > 0) {
-        embedDurationSeconds = Math.floor(pData.player_duration);
-      }
-      return;
-    }
-
-    // BingeAPI message format
-    if (typeof data.currentTime === 'number') {
-      embedElapsedSeconds = data.currentTime;
-    } else if (typeof data.time === 'number') {
-      embedElapsedSeconds = data.time;
-    }
-    if (typeof data.duration === 'number' && data.duration > 0) {
-      embedDurationSeconds = data.duration;
-    }
-  }
-
   function init() {
     overlayEl = document.getElementById('player-overlay');
     videoEl = document.getElementById('video-element');
@@ -418,8 +342,9 @@
     bottomBarEl = overlayEl ? overlayEl.querySelector('.player-bottom-bar') : null;
 
     if (overlayEl) {
-      overlayEl.onmousemove = wakeOsd;
-      overlayEl.onclick = wakeOsd;
+      overlayEl.onmousemove = function () {
+        if (!isEmbedMode) wakeOsd();
+      };
     }
 
     document.getElementById('player-back-btn').onclick = close;
@@ -431,25 +356,6 @@
     };
     document.getElementById('player-prov-vidsrc').onclick = function () {
       if (activeMovie) loadProviderStream(activeMovie, false, 'vidsrc');
-    };
-    document.getElementById('player-reload-btn').onclick = function () {
-      if (!activeMovie || !isEmbedMode || !embedEl) return;
-      var nextSrc = embedEl.src;
-      var resumeSec = Math.floor(embedElapsedSeconds || 0);
-      if (activeProvider === 'vidsrc' && resumeSec >= 10) {
-        nextSrc = withStartAt(nextSrc, resumeSec);
-      }
-      embedEl.src = 'about:blank';
-      showToast(
-        (activeProvider === 'vidsrc' && resumeSec >= 10)
-          ? ('Freeing TV RAM & resuming at ' + global.AppUtil.formatTime(resumeSec) + '...')
-          : 'Freeing TV RAM & reloading...'
-      );
-      setTimeout(function () {
-        if (activeMovie && isEmbedMode && embedEl) {
-          embedEl.src = nextSrc;
-        }
-      }, 250);
     };
     document.getElementById('player-prev-ep-btn').onclick = function () {
       if (activeMovie && activeMovie.type === 'tvshow' && activeEpisode > 1) {
@@ -493,15 +399,10 @@
       };
     }
 
-    var unloadHandler = function () {
-      if (activeMovie) {
-        syncTimeline('pause', true);
-      }
-    };
     if (window.addEventListener) {
-      window.addEventListener('message', handleEmbedMessage, false);
-      window.addEventListener('beforeunload', unloadHandler, false);
-      window.addEventListener('pagehide', unloadHandler, false);
+      window.addEventListener('beforeunload', function () {
+        if (activeMovie) close();
+      }, false);
     }
   }
 

@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeTmdbItem } = require('../server/services/catalogAdapter');
+const { normalizeTmdbItem, buildVidSrcEmbedUrl } = require('../server/services/catalogAdapter');
 
 test('tmdb: normalizes movie and TV items with hdplay4u.net IMDb embed URLs', function () {
   const genreMap = { 28: 'Action', 878: 'Sci-Fi', 18: 'Drama' };
@@ -40,4 +40,12 @@ test('tmdb: normalizes movie and TV items with hdplay4u.net IMDb embed URLs', fu
   assert.equal(tv.id, 'tv-1396');
   assert.equal(tv.type, 'tvshow');
   assert.equal(tv.streamUrl, 'https://hdplay4u.net/tt0903747');
+  assert.equal(
+    buildVidSrcEmbedUrl('tt0903747', 'tvshow', 0, 0, '1396'),
+    'https://vidsrc.sh/embed/tv/tt0903747/1/1?autonext=1&ds_lang=en'
+  );
+  assert.equal(
+    buildVidSrcEmbedUrl('tt0903747', 'tvshow', 2, 5, '1396'),
+    'https://vidsrc.sh/embed/tv/tt0903747/2/5?autonext=1&ds_lang=en'
+  );
 });

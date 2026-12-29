@@ -11,7 +11,6 @@
   var currentEpisode = 1;
   var currentHeroMovie = null;
   var currentModalMovie = null;
-  var lastHomeData = null;
   var lastScrollY = 0;
   var searchTimer = null;
 
@@ -435,7 +434,6 @@
         return;
       }
 
-      lastHomeData = data;
       renderHomeData(data);
     });
   }
@@ -529,6 +527,22 @@
         global.AppUtil.removeClass(document.getElementById('detail-modal'), 'is-hidden');
         attachCarouselArrows(simCarousel, simList);
         global.AppNav.setFocus(playBtn);
+
+        // Pre-resolve stream URL while user views modal so clicking Play starts immediately
+        if (m.type === 'movie') {
+          global.AppHttp.request(
+            'GET',
+            '/api/play/' + encodeURIComponent(m.id) + '?provider=' + encodeURIComponent(currentProvider),
+            null,
+            function (pErr, pData) {
+              if (!pErr && pData && pData.streamUrl && currentModalMovie && currentModalMovie.id === m.id) {
+                currentModalMovie.streamUrl = pData.streamUrl;
+                currentModalMovie.streamType = pData.streamType || 'embed';
+                currentModalMovie._resolvedProvider = currentProvider;
+              }
+            }
+          );
+        }
       }
     );
   }
@@ -538,24 +552,36 @@
     currentModalMovie = null;
   }
 
+  function clearHomeAndModalDom() {
+    var rowsEl = document.getElementById('rows-container');
+    if (rowsEl) rowsEl.innerHTML = '';
+    var banner = document.getElementById('hero-banner');
+    if (banner) banner.style.backgroundImage = 'none';
+    var heroTitle = document.getElementById('hero-title');
+    if (heroTitle) heroTitle.innerHTML = '';
+    var heroMeta = document.getElementById('hero-meta');
+    if (heroMeta) heroMeta.innerHTML = '';
+    var heroDesc = document.getElementById('hero-desc');
+    if (heroDesc) heroDesc.innerHTML = '';
+    var simList = document.getElementById('modal-similar-list');
+    if (simList) simList.innerHTML = '';
+    var epList = document.getElementById('modal-episode-list');
+    if (epList) epList.innerHTML = '';
+    var modalPoster = document.getElementById('modal-poster');
+    if (modalPoster) modalPoster.removeAttribute('src');
+    currentHeroMovie = null;
+    currentModalMovie = null;
+    rowArrowUpdaters = [];
+  }
+
   function startPlayback(movie, fromZero) {
     var mainView = document.getElementById('main-view');
     var topbar = document.getElementById('topbar');
-    var rowsEl = document.getElementById('rows-container');
-    var banner = document.getElementById('hero-banner');
-    var simList = document.getElementById('modal-similar-list');
-    var isSearchActive = document.getElementById('search-input').value.trim().length > 0;
+    var searchVal = document.getElementById('search-input').value.trim();
 
     lastScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
     closeDetailModal();
-
-    // Free decoded poster bitmaps from TV RAM while keeping lightweight JSON in memory
-    if (!isSearchActive && lastHomeData) {
-      if (rowsEl) rowsEl.innerHTML = '';
-      if (banner) banner.style.backgroundImage = 'none';
-      if (simList) simList.innerHTML = '';
-      rowArrowUpdaters = [];
-    }
+    clearHomeAndModalDom();
 
     if (mainView) global.AppUtil.addClass(mainView, 'is-hidden');
     if (topbar) global.AppUtil.addClass(topbar, 'is-hidden');
@@ -563,12 +589,14 @@
     global.AppPlayer.open(movie, currentProfileId, fromZero, function () {
       if (mainView) global.AppUtil.removeClass(mainView, 'is-hidden');
       if (topbar) global.AppUtil.removeClass(topbar, 'is-hidden');
-      if (!isSearchActive && lastHomeData) {
-        renderHomeData(lastHomeData);
-        setTimeout(function () {
-          window.scrollTo(0, lastScrollY);
-        }, 0);
+      if (searchVal) {
+        runSearch(searchVal);
+      } else {
+        loadHome();
       }
+      setTimeout(function () {
+        window.scrollTo(0, lastScrollY);
+      }, 200);
     }, currentProvider, currentSeason, currentEpisode);
   }
 

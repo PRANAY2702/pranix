@@ -82,6 +82,7 @@ function createApiRouter(deps) {
         profileName: profile.name
       });
 
+      res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       res.json({
         profile: profile,
         hero: stripStreamFields(homeData.hero),
@@ -111,6 +112,7 @@ function createApiRouter(deps) {
       const tl = db.getTimeline(profile.id, movie.id);
       const similar = getSimilarMovies(movie, allMovies, 6);
 
+      res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       res.json({
         movie: stripStreamFields(Object.assign({}, movie, {
           timeline: tl
@@ -165,6 +167,17 @@ function createApiRouter(deps) {
     }
   });
 
+  // TV season episode list
+  router.get('/tv/:id/season/:season', async function (req, res) {
+    try {
+      const result = await catalog.getTvSeasonEpisodes(req.params.id, req.params.season);
+      res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // On-demand stream URL resolution (keeps streamUrl out of catalog/search responses)
   router.get('/play/:id', async function (req, res) {
     try {
@@ -173,14 +186,14 @@ function createApiRouter(deps) {
         return res.status(404).json({ error: 'Movie not found' });
       }
       const provider = String(req.query.provider || 'hdplay4u').toLowerCase();
-      const season = parseInt(req.query.season, 10) || 0;
-      const episode = parseInt(req.query.episode, 10) || 0;
+      const season = parseInt(req.query.season, 10) || 1;
+      const episode = parseInt(req.query.episode, 10) || 1;
       let streamUrl = '';
       let activeProvider = provider;
 
       if (provider === 'bingebang' || provider === 'bingeapi') {
         activeProvider = 'bingebang';
-        streamUrl = buildBingeEmbedUrl(movie.tmdbId, movie.type, season || 1, episode || 1);
+        streamUrl = buildBingeEmbedUrl(movie.tmdbId, movie.type, season, episode);
       } else if (provider === 'vidsrc') {
         activeProvider = 'vidsrc';
         streamUrl = buildVidSrcEmbedUrl(movie.imdbId, movie.type, season, episode, movie.tmdbId);

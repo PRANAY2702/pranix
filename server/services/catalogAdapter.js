@@ -22,10 +22,9 @@ function buildVidSrcEmbedUrl(imdbId, mediaType, season, episode, tmdbId) {
   if (!id) return '';
   const base = config.vidsrcBaseUrl || 'https://vidsrc.sh';
   if (mediaType === 'tvshow') {
-    if (season && episode) {
-      return base + '/embed/tv/' + encodeURIComponent(id) + '/' + season + '/' + episode + '?autonext=1&ds_lang=en';
-    }
-    return base + '/embed/tv/' + encodeURIComponent(id) + '?autonext=1&ds_lang=en';
+    const s = season || 1;
+    const e = episode || 1;
+    return base + '/embed/tv/' + encodeURIComponent(id) + '/' + s + '/' + e + '?autonext=1&ds_lang=en';
   }
   return base + '/embed/movie/' + encodeURIComponent(id) + '?autoplay=1&ds_lang=en';
 }

@@ -280,6 +280,7 @@ select:focus,
   margin-bottom: 24px;
   padding: 0 44px;
   overflow-x: hidden;
+  contain: layout style;
 }
 
 .row-title {
@@ -358,6 +359,7 @@ select:focus,
   white-space: normal;
   position: relative;
   z-index: 1;
+  contain: layout style;
   -webkit-transition: -webkit-transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.2s ease;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
