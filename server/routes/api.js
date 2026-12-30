@@ -209,6 +209,7 @@ function createApiRouter(deps) {
       if (!streamUrl) {
         return res.status(404).json({ error: 'Stream not available for this provider' });
       }
+      res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       res.json({
         streamUrl: streamUrl,
         streamType: movie.streamType || 'embed',
