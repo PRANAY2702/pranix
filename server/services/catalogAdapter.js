@@ -17,14 +17,14 @@ function buildVidRiftEmbedUrl(tmdbId, mediaType, season, episode) {
   return 'https://embed.vidrift.net/embed/movie/' + encodeURIComponent(tmdbId);
 }
 
-function buildBingeEmbedUrl(tmdbId, mediaType, season, episode) {
+function buildCinemaOsEmbedUrl(tmdbId, mediaType, season, episode) {
   if (!tmdbId) return '';
   if (mediaType === 'tvshow') {
     const s = season || 1;
     const e = episode || 1;
-    return 'https://bingeapi.st/embed/tv/' + encodeURIComponent(tmdbId) + '/' + s + '/' + e + '?autoplay=1&episodes=1&next=1&color=e50914';
+    return 'https://cinemaos.in/watch/tv/' + encodeURIComponent(tmdbId) + '/' + s + '/' + e;
   }
-  return 'https://bingeapi.st/embed/movie/' + encodeURIComponent(tmdbId) + '?autoplay=1&color=e50914';
+  return 'https://cinemaos.in/watch/movie/' + encodeURIComponent(tmdbId);
 }
 
 function buildVidSrcEmbedUrl(imdbId, mediaType, season, episode, tmdbId) {
@@ -284,9 +284,9 @@ function createCatalogAdapter(options) {
     getTvSeasonEpisodes: getTvSeasonEpisodes,
     searchMovies: searchMovies,
     normalizeTmdbItem: normalizeTmdbItem,
+    buildCinemaOsEmbedUrl: buildCinemaOsEmbedUrl,
     buildHdPlayEmbedUrl: buildHdPlayEmbedUrl,
     buildVidRiftEmbedUrl: buildVidRiftEmbedUrl,
-    buildBingeEmbedUrl: buildBingeEmbedUrl,
     buildVidSrcEmbedUrl: buildVidSrcEmbedUrl
   };
 }
@@ -294,8 +294,8 @@ function createCatalogAdapter(options) {
 module.exports = {
   createCatalogAdapter: createCatalogAdapter,
   normalizeTmdbItem: normalizeTmdbItem,
+  buildCinemaOsEmbedUrl: buildCinemaOsEmbedUrl,
   buildHdPlayEmbedUrl: buildHdPlayEmbedUrl,
   buildVidRiftEmbedUrl: buildVidRiftEmbedUrl,
-  buildBingeEmbedUrl: buildBingeEmbedUrl,
   buildVidSrcEmbedUrl: buildVidSrcEmbedUrl
 };

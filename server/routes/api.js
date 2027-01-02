@@ -6,9 +6,9 @@ const {
   getSimilarMovies
 } = require('../services/recommendationEngine');
 const {
+  buildCinemaOsEmbedUrl,
   buildHdPlayEmbedUrl,
   buildVidRiftEmbedUrl,
-  buildBingeEmbedUrl,
   buildVidSrcEmbedUrl
 } = require('../services/catalogAdapter');
 
@@ -186,30 +186,30 @@ function createApiRouter(deps) {
       if (!movie) {
         return res.status(404).json({ error: 'Movie not found' });
       }
-      const provider = String(req.query.provider || 'hdplay4u').toLowerCase();
+      const provider = String(req.query.provider || 'cinemaos').toLowerCase();
       const season = parseInt(req.query.season, 10) || 1;
       const episode = parseInt(req.query.episode, 10) || 1;
       let streamUrl = '';
       let activeProvider = provider;
 
-      if (provider === 'vidrift') {
+      if (provider === 'hdplay4u') {
+        activeProvider = 'hdplay4u';
+        streamUrl = buildHdPlayEmbedUrl(movie.imdbId);
+      } else if (provider === 'vidrift') {
         activeProvider = 'vidrift';
         streamUrl = buildVidRiftEmbedUrl(movie.tmdbId, movie.type, season, episode);
-      } else if (provider === 'bingebang' || provider === 'bingeapi') {
-        activeProvider = 'bingebang';
-        streamUrl = buildBingeEmbedUrl(movie.tmdbId, movie.type, season, episode);
       } else if (provider === 'vidsrc') {
         activeProvider = 'vidsrc';
         streamUrl = buildVidSrcEmbedUrl(movie.imdbId, movie.type, season, episode, movie.tmdbId);
       } else {
-        activeProvider = 'hdplay4u';
-        streamUrl = buildHdPlayEmbedUrl(movie.imdbId);
+        activeProvider = 'cinemaos';
+        streamUrl = buildCinemaOsEmbedUrl(movie.tmdbId, movie.type, season, episode);
       }
 
       if (!streamUrl) {
         return res.status(404).json({ error: 'Stream not available for this provider' });
       }
-      res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.set('Cache-Control', 'no-store');
       res.json({
         streamUrl: streamUrl,
         streamType: movie.streamType || 'embed',

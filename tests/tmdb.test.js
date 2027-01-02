@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeTmdbItem, buildVidSrcEmbedUrl, buildVidRiftEmbedUrl } = require('../server/services/catalogAdapter');
+const { normalizeTmdbItem, buildVidSrcEmbedUrl, buildVidRiftEmbedUrl, buildCinemaOsEmbedUrl } = require('../server/services/catalogAdapter');
 
 test('tmdb: normalizes movie and TV items with hdplay4u.net IMDb embed URLs', function () {
   const genreMap = { 28: 'Action', 878: 'Sci-Fi', 18: 'Drama' };
@@ -55,5 +55,13 @@ test('tmdb: normalizes movie and TV items with hdplay4u.net IMDb embed URLs', fu
   assert.equal(
     buildVidRiftEmbedUrl('1396', 'tvshow', 2, 3),
     'https://embed.vidrift.net/embed/tv/1396/2/3'
+  );
+  assert.equal(
+    buildCinemaOsEmbedUrl('550', 'movie'),
+    'https://cinemaos.in/watch/movie/550'
+  );
+  assert.equal(
+    buildCinemaOsEmbedUrl('1396', 'tvshow', 2, 3),
+    'https://cinemaos.in/watch/tv/1396/2/3'
   );
 });

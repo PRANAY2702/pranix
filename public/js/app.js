@@ -6,7 +6,7 @@
    */
   var currentProfileId = 1;
   var currentFilterType = '';
-  var currentProvider = 'hdplay4u';
+  var currentProvider = 'cinemaos';
   var currentSeason = 1;
   var currentEpisode = 1;
   var currentHeroMovie = null;
@@ -122,15 +122,19 @@
     loadSeasonEpisodes(movie.id, currentSeason, seasons[0].episodeCount, movie);
   }
   function setProvider(provider) {
-    if (provider === 'vidrift') currentProvider = 'vidrift';
-    else if (provider === 'bingebang') currentProvider = 'bingebang';
+    if (provider === 'hdplay4u') currentProvider = 'hdplay4u';
+    else if (provider === 'vidrift') currentProvider = 'vidrift';
     else if (provider === 'vidsrc') currentProvider = 'vidsrc';
-    else currentProvider = 'hdplay4u';
+    else currentProvider = 'cinemaos';
 
+    var cosBtn = document.getElementById('modal-prov-cinemaos');
     var hdBtn = document.getElementById('modal-prov-hdplay4u');
     var vrBtn = document.getElementById('modal-prov-vidrift');
-    var bbBtn = document.getElementById('modal-prov-bingebang');
     var vsBtn = document.getElementById('modal-prov-vidsrc');
+    if (cosBtn) {
+      if (currentProvider === 'cinemaos') global.AppUtil.addClass(cosBtn, 'is-active');
+      else global.AppUtil.removeClass(cosBtn, 'is-active');
+    }
     if (hdBtn) {
       if (currentProvider === 'hdplay4u') global.AppUtil.addClass(hdBtn, 'is-active');
       else global.AppUtil.removeClass(hdBtn, 'is-active');
@@ -138,10 +142,6 @@
     if (vrBtn) {
       if (currentProvider === 'vidrift') global.AppUtil.addClass(vrBtn, 'is-active');
       else global.AppUtil.removeClass(vrBtn, 'is-active');
-    }
-    if (bbBtn) {
-      if (currentProvider === 'bingebang') global.AppUtil.addClass(bbBtn, 'is-active');
-      else global.AppUtil.removeClass(bbBtn, 'is-active');
     }
     if (vsBtn) {
       if (currentProvider === 'vidsrc') global.AppUtil.addClass(vsBtn, 'is-active');
@@ -688,16 +688,16 @@
     document.getElementById('modal-close-btn').onclick = closeDetailModal;
     document.getElementById('modal-backdrop').onclick = closeDetailModal;
 
+    document.getElementById('modal-prov-cinemaos').onclick = function () {
+      setProvider('cinemaos');
+    };
+
     document.getElementById('modal-prov-hdplay4u').onclick = function () {
       setProvider('hdplay4u');
     };
 
     document.getElementById('modal-prov-vidrift').onclick = function () {
       setProvider('vidrift');
-    };
-
-    document.getElementById('modal-prov-bingebang').onclick = function () {
-      setProvider('bingebang');
     };
 
     document.getElementById('modal-prov-vidsrc').onclick = function () {
