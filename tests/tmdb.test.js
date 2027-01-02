@@ -62,6 +62,6 @@ test('tmdb: normalizes movie and TV items with hdplay4u.net IMDb embed URLs', fu
   );
   assert.equal(
     buildCinemaOsEmbedUrl('1396', 'tvshow', 2, 3),
-    'https://cinemaos.in/watch/tv/1396/2/3'
+    'https://cinemaos.in/watch/tv/1396?season=2&episode=3'
   );
 });

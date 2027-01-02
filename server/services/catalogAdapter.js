@@ -22,7 +22,7 @@ function buildCinemaOsEmbedUrl(tmdbId, mediaType, season, episode) {
   if (mediaType === 'tvshow') {
     const s = season || 1;
     const e = episode || 1;
-    return 'https://cinemaos.in/watch/tv/' + encodeURIComponent(tmdbId) + '/' + s + '/' + e;
+    return 'https://cinemaos.in/watch/tv/' + encodeURIComponent(tmdbId) + '?season=' + s + '&episode=' + e;
   }
   return 'https://cinemaos.in/watch/movie/' + encodeURIComponent(tmdbId);
 }
